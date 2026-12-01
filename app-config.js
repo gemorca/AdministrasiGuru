@@ -17,6 +17,8 @@ window.APP_CONFIG = window.APP_CONFIG || {
     // Jeda tarik berkala di latar (ms): 150000 (2,5 menit) optimal untuk ±23 guru agar hemat kuota Apps Script.
     // Saat guru menyimpan data atau kembali membuka tab aplikasi, sinkronisasi tetap berjalan seketika.
     syncPollMs: 150000,
+    // Batas waktu tanpa aktivitas (menit) sebelum akun otomatis keluar demi keamanan perangkat bersama.
+    sessionIdleMinutes: 15,
     ai: {
         proxyUrl: '',                       // kosong = pakai sheetsUrl (Mode 1)
         token: '',                          // hanya untuk Mode 2

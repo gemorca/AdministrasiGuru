@@ -39,6 +39,121 @@ const Auth = (() => {
     let pendingDecision = null; // resolver Promise untuk konfirmasi ganti akun / unggah data lokal
     let regStatus = { hasUsers: true, needsCode: false, schoolName: '' };
 
+    // ---------- Pelacak Tanpa Aktivitas (Auto-Logout 15 Menit) ----------
+    const LAST_ACTIVE_KEY = 'ag_last_active_at';
+    const DEFAULT_IDLE_MINUTES = 15;
+    let idleTimer = null;
+    let idleListenersBound = false;
+    let idleLoggingOut = false;
+    let lastTouchWrite = 0;
+
+    function idleLimitMinutes() {
+        const raw = (typeof window !== 'undefined' && window.APP_CONFIG && window.APP_CONFIG.sessionIdleMinutes !== undefined)
+            ? Number(window.APP_CONFIG.sessionIdleMinutes)
+            : DEFAULT_IDLE_MINUTES;
+        return Number.isFinite(raw) ? raw : DEFAULT_IDLE_MINUTES;
+    }
+
+    function idleLimitMs() {
+        const mins = idleLimitMinutes();
+        return mins > 0 ? Math.round(mins * 60 * 1000) : 0;
+    }
+
+    function readLastActive() {
+        try { return Number(localStorage.getItem(LAST_ACTIVE_KEY) || '0') || 0; } catch (_) { return 0; }
+    }
+
+    function touchActivity(force = false) {
+        const now = Date.now();
+        if (!force && (now - lastTouchWrite) < 10000) return;
+        lastTouchWrite = now;
+        try { localStorage.setItem(LAST_ACTIVE_KEY, String(now)); } catch (_) {}
+    }
+
+    function clearActivity() {
+        lastTouchWrite = 0;
+        try { localStorage.removeItem(LAST_ACTIVE_KEY); } catch (_) {}
+    }
+
+    function isIdleExpired() {
+        const limit = idleLimitMs();
+        if (limit <= 0) return false;
+        const last = readLastActive();
+        if (!last) return true; // sesi lama yang belum memiliki cap aktivitas dianggap kedaluwarsa
+        return (Date.now() - last) >= limit;
+    }
+
+    function showIdleNotice() {
+        const mins = idleLimitMinutes();
+        formMsg('authLoginNotice', `Sesi otomatis ditutup karena tidak ada aktivitas selama ${mins} menit demi keamanan akun Anda. Silakan masuk kembali.`);
+    }
+
+    async function triggerIdleLogout() {
+        if (idleLoggingOut || !Cloud.enabled || !Cloud.ready) return;
+        idleLoggingOut = true;
+        try {
+            closeUserMenu();
+            closeProfileModal();
+            if (typeof closeModal === 'function') closeModal();
+            if (typeof closeConfirm === 'function') closeConfirm();
+            if (Sync.status().pending > 0) {
+                try { await Sync.waitUntilDrained(4000); } catch (_) {}
+            }
+            await forceLogout();
+            showIdleNotice();
+        } finally {
+            idleLoggingOut = false;
+        }
+    }
+
+    function onUserActivity() {
+        if (!Cloud.enabled || !Cloud.ready || idleLoggingOut) return;
+        // Bila perangkat baru bangun dari mode tidur dan sudah melewati batas 15 menit, langsung keluarkan
+        if (isIdleExpired()) {
+            triggerIdleLogout();
+            return;
+        }
+        touchActivity(false);
+    }
+
+    function bindIdleEventsOnce() {
+        if (idleListenersBound || typeof window === 'undefined') return;
+        idleListenersBound = true;
+        ['pointerdown', 'keydown', 'touchstart', 'wheel', 'mousemove'].forEach(ev => {
+            window.addEventListener(ev, onUserActivity, { passive: true });
+        });
+        window.addEventListener('focus', () => {
+            if (Cloud.enabled && Cloud.ready && isIdleExpired()) triggerIdleLogout();
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && Cloud.enabled && Cloud.ready && isIdleExpired()) triggerIdleLogout();
+        });
+        window.addEventListener('storage', e => {
+            if (!Cloud.enabled || !Cloud.ready) return;
+            if (e.key === 'ag_session_token' && !e.newValue) {
+                clearActivity();
+                handleSignedOutState();
+                formMsg('authLoginNotice', 'Anda telah keluar dari sesi pada tab lain.');
+            }
+        });
+    }
+
+    function startIdleWatcher() {
+        stopIdleWatcher();
+        if (idleLimitMs() <= 0) return;
+        touchActivity(true);
+        bindIdleEventsOnce();
+        idleTimer = setInterval(() => {
+            if (Cloud.enabled && Cloud.ready && isIdleExpired()) {
+                triggerIdleLogout();
+            }
+        }, 15000);
+    }
+
+    function stopIdleWatcher() {
+        if (idleTimer) { clearInterval(idleTimer); idleTimer = null; }
+    }
+
     function isCloudConfigured() {
         return !!(typeof window !== 'undefined' && window.APP_CONFIG && String(window.APP_CONFIG.sheetsUrl || '').trim());
     }
@@ -186,6 +301,7 @@ const Auth = (() => {
         pendingGoogle = null;
         setGoogleRegisterMode(null);
         formMsg('authLoginError', '');
+        formMsg('authLoginNotice', '');
         showGatePanel('authPanelLogin');
         const el = $('loginEmail');
         if (el) el.focus();
@@ -223,10 +339,23 @@ const Auth = (() => {
         if (typeof remote.onAuthLost === 'function') {
             remote.onAuthLost(() => {
                 if (Cloud.ready) {
+                    stopIdleWatcher();
+                    clearActivity();
                     handleSignedOutState();
-                    formMsg('authLoginError', 'Sesi Anda berakhir. Silakan masuk kembali.');
+                    showIdleNotice();
                 }
             });
+        }
+
+        // Cek kedaluwarsa tanpa aktivitas (termasuk sesi lama dari hari sebelumnya saat browser dibuka lagi)
+        const existingToken = typeof remote.sessionToken === 'function' ? remote.sessionToken() : '';
+        if (existingToken && isIdleExpired()) {
+            clearActivity();
+            try { await remote.signOut(); } catch (_) {}
+            showLogin();
+            showIdleNotice();
+            refreshRegStatus();
+            return true;
         }
 
         let session = null;
@@ -320,6 +449,8 @@ const Auth = (() => {
     }
 
     function handleSignedOutState() {
+        stopIdleWatcher();
+        clearActivity();
         Sync.resetState();
         Cloud.ready = false;
         Cloud.role = null;
@@ -332,6 +463,7 @@ const Auth = (() => {
     async function processAuthenticatedSession(session) {
         if (bootingSession) return;
         bootingSession = true;
+        touchActivity(true);
         try {
             setLoadingText('Memuat akun Anda...');
             Cloud.user = {
@@ -440,6 +572,7 @@ const Auth = (() => {
                 Sync.syncNow().catch(() => {});
             }
             renderSyncBadge(Sync.status());
+            startIdleWatcher();
         } catch (err) {
             showGateError(err && err.message ? err.message : String(err));
         } finally {

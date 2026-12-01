@@ -383,3 +383,28 @@ test('mirror 11 tab terbaca: menyusun seluruh menu multi-guru, menyembunyikan sh
     b.call({ action: 'push', token: guru2.token, items: [{ tbl: 'g_mat', id: 'MAT-2', deleted: true, data: null, client_at: at }] });
     assert.equal(origInsert['Modul Ajar'].data.length, 2); // header + 1 baris tersisa (milik Ibu Ratna)
 });
+
+test('sesi idle server: kedaluwarsa otomatis setelah melewati IDLE_MINUTES tanpa aktivitas', () => {
+    let fakeNow = 1700000000000;
+    const origNow = Date.now;
+    Date.now = () => fakeNow;
+    try {
+        const b = makeBackend({ IDLE_MINUTES: '15' });
+        const u = reg(b, { name: 'Guru Uji', email: 'idle@sekolah.id', school: 'SMPN 1' });
+        assert.equal(b.call({ action: 'me', token: u.token }).ok, true);
+
+        // Maju 10 menit (< 15 menit): masih aktif dan memperpanjang masa berlaku sesi (sliding)
+        fakeNow += 10 * 60 * 1000;
+        assert.equal(b.call({ action: 'me', token: u.token }).ok, true);
+
+        // Maju 10 menit lagi (total 20 menit sejak login, namun baru 10 menit sejak aktivitas terakhir): tetap aktif!
+        fakeNow += 10 * 60 * 1000;
+        assert.equal(b.call({ action: 'me', token: u.token }).ok, true);
+
+        // Diam 16 menit penuh (> 15 menit tanpa permintaan): sesi otomatis hangus -> AUTH
+        fakeNow += 16 * 60 * 1000;
+        assert.equal(b.call({ action: 'me', token: u.token }).error, 'AUTH');
+    } finally {
+        Date.now = origNow;
+    }
+});
