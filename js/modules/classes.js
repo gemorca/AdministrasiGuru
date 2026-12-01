@@ -80,7 +80,7 @@
         function deleteClass(id) {
             if (!requireAdminClassAction()) return;
             if (classes.length <= 1) {
-                showModal("Peringatan", "Gagal! Minimal harus ada 1 kelas tersisa di dalam sistem.", "⚠️");
+                showModal("Peringatan", "Minimal harus ada 1 kelas aktif di dalam sistem sehingga kelas terakhir ini tidak dapat dihapus.");
                 return;
             }
             showConfirm("Apakah Anda yakin ingin menghapus kelas ini?" + (Integrity.describe(Integrity.classDeps(id)) || ' Tidak ada data terkait.') + " Disarankan Backup JSON terlebih dahulu.", () => {

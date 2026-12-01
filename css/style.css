@@ -81,15 +81,18 @@ table td,
 /* ---------- Normalisasi Radius & Bayangan (Menghapus Klise Card Bulat Tebal) ---------- */
 main .rounded-2xl,
 main .rounded-3xl,
-[id^="modal"] .rounded-2xl,
-[id^="modal"] .rounded-3xl,
+#customModal .rounded-2xl,
+#customModal .rounded-3xl,
+[id^="modal"].fixed .rounded-2xl,
+[id^="modal"].fixed .rounded-3xl,
 #authGate .rounded-2xl {
     border-radius: var(--radius-lg) !important;
 }
 
 main .rounded-xl,
 header .rounded-xl,
-[id^="modal"] .rounded-xl,
+#customModal .rounded-xl,
+[id^="modal"].fixed .rounded-xl,
 #authGate .rounded-xl {
     border-radius: var(--radius-md) !important;
 }
@@ -373,9 +376,9 @@ main .shadow-lg {
 main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 main select,
 main textarea,
-[id^="modal"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-[id^="modal"] select,
-[id^="modal"] textarea {
+[id^="modal"].fixed input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+[id^="modal"].fixed select,
+[id^="modal"].fixed textarea {
     border-color: var(--border-input);
     color: var(--text-primary);
     font-weight: 400;
@@ -384,16 +387,16 @@ main textarea,
 main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
 main select:focus,
 main textarea:focus,
-[id^="modal"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
-[id^="modal"] select:focus,
-[id^="modal"] textarea:focus {
+[id^="modal"].fixed input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+[id^="modal"].fixed select:focus,
+[id^="modal"].fixed textarea:focus {
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
 }
 
 main label,
-[id^="modal"] label {
+[id^="modal"].fixed label {
     font-weight: 500;
     color: var(--text-secondary);
 }
@@ -423,18 +426,90 @@ main table tbody tr:hover {
     background-color: #f9fafb;
 }
 
-/* ---------- Modal Overlay (Tanpa Blur Berat) ---------- */
-[id^="modal"] {
-    background-color: rgba(17, 24, 39, 0.48);
+/* ---------- Modal Overlay & Dialog Pemberitahuan Informatif ---------- */
+#customModal,
+[id^="modal"].fixed {
+    background-color: rgba(15, 23, 42, 0.52);
 }
-[id^="modal"] > form,
-[id^="modal"] > div {
+#customModal > div,
+[id^="modal"].fixed > form,
+[id^="modal"].fixed > div {
+    background-color: var(--bg-surface);
     max-height: 92vh;
     overflow-y: auto;
     border-radius: var(--radius-lg) !important;
     border: 1px solid var(--border-hairline);
     box-shadow: var(--shadow-float) !important;
+    animation: dialogIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
+@keyframes dialogIn {
+    from { opacity: 0; transform: translateY(6px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+}
+
+.notice-card {
+    position: relative;
+    overflow: hidden;
+}
+.notice-stripe {
+    height: 4px;
+    width: 100%;
+}
+.notice-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    border: 1px solid transparent;
+}
+.notice-icon-box {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.notice-hint {
+    font-size: 0.75rem;
+    line-height: 1.45;
+    padding: 0.65rem 0.8rem;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+}
+
+/* Varian: Panduan Pengisian (Bukan Error Akun!) */
+.notice-card[data-variant="guide"] .notice-stripe { background-color: #d97706; }
+.notice-card[data-variant="guide"] .notice-icon-box { background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.notice-card[data-variant="guide"] .notice-badge { background-color: #fffbeb; color: #92400e; border-color: #fde68a; }
+.notice-card[data-variant="guide"] .notice-hint { background-color: #f8fafc; color: #475569; border-color: #e2e8f0; }
+
+/* Varian: Berhasil / Tersimpan */
+.notice-card[data-variant="success"] .notice-stripe { background-color: #16a34a; }
+.notice-card[data-variant="success"] .notice-icon-box { background-color: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+.notice-card[data-variant="success"] .notice-badge { background-color: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+.notice-card[data-variant="success"] .notice-hint { background-color: #f0fdf4; color: #166534; border-color: #dcfce7; }
+
+/* Varian: Informasi Umum / Hak Akses Peran */
+.notice-card[data-variant="info"] .notice-stripe,
+.notice-card[data-variant="access"] .notice-stripe { background-color: #2563eb; }
+.notice-card[data-variant="info"] .notice-icon-box,
+.notice-card[data-variant="access"] .notice-icon-box { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.notice-card[data-variant="info"] .notice-badge,
+.notice-card[data-variant="access"] .notice-badge { background-color: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+.notice-card[data-variant="info"] .notice-hint,
+.notice-card[data-variant="access"] .notice-hint { background-color: #f8fafc; color: #475569; border-color: #e2e8f0; }
+
+/* Varian: Kendala Teknis / Berkas */
+.notice-card[data-variant="error"] .notice-stripe { background-color: #dc2626; }
+.notice-card[data-variant="error"] .notice-icon-box { background-color: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.notice-card[data-variant="error"] .notice-badge { background-color: #fef2f2; color: #991b1b; border-color: #fecaca; }
+.notice-card[data-variant="error"] .notice-hint { background-color: #f8fafc; color: #475569; border-color: #e2e8f0; }
 
 /* ---------- Overlay Sidebar Mobile ---------- */
 .sidebar-overlay {
@@ -496,9 +571,9 @@ main table tbody tr:hover {
     html body main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
     html body main select,
     html body main textarea,
-    html body [id^="modal"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-    html body [id^="modal"] select,
-    html body [id^="modal"] textarea,
+    html body [id^="modal"].fixed input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    html body [id^="modal"].fixed select,
+    html body [id^="modal"].fixed textarea,
     #authGate input {
         font-size: 16px;
         min-height: 40px;

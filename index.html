@@ -182,26 +182,57 @@
         </div>
     </div>
 
-    <!-- MODAL NOTIFIKASI SISTEM -->
-    <div id="customModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white p-6 w-full max-w-sm space-y-3">
-            <div id="modalIcon" class="hidden text-lg"></div>
-            <h3 id="modalTitle" class="font-semibold text-base text-slate-900">Informasi</h3>
-            <p id="modalMessage" class="text-sm text-slate-600 leading-relaxed">Pesan sistem...</p>
-            <div id="modalActionContainer" class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                <button onclick="closeModal()" class="btn btn-primary px-4 py-2">Mengerti</button>
+    <!-- MODAL NOTIFIKASI SISTEM (Informatif & Menenangkan bagi Guru) -->
+    <div id="customModal" class="fixed inset-0 z-[85] hidden flex items-center justify-center p-4 no-print" onclick="if(event.target===this)closeModal()">
+        <div id="customModalCard" class="notice-card bg-white w-full max-w-md overflow-hidden" data-variant="guide" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage">
+            <div class="notice-stripe"></div>
+            <div class="p-5 sm:p-6 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3.5 min-w-0">
+                        <div id="modalIcon" class="notice-icon-box"></div>
+                        <div class="space-y-1 min-w-0">
+                            <span id="modalBadge" class="notice-badge">Panduan Pengisian</span>
+                            <h3 id="modalTitle" class="font-semibold text-base text-slate-900 leading-snug pt-0.5">Informasi</h3>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeModal()" class="w-7 h-7 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center flex-shrink-0 transition" aria-label="Tutup">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <p id="modalMessage" class="text-sm text-slate-700 leading-relaxed"></p>
+                <div id="modalHintBox" class="notice-hint hidden"></div>
+                <div id="modalActionContainer" class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" id="btnModalPrimary" onclick="closeModal()" class="btn btn-primary px-4 py-2">Mengerti</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- MODAL KONFIRMASI -->
-    <div id="modalConfirm" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
-        <div class="bg-white p-6 w-full max-w-sm space-y-3">
-            <h3 id="confirmTitle" class="font-semibold text-base text-slate-900">Konfirmasi Tindakan</h3>
-            <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed">Apakah Anda yakin?</p>
-            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                <button id="btnConfirmCancel" onclick="closeConfirm()" class="btn btn-secondary px-4 py-2">Batal</button>
-                <button id="btnConfirmOk" onclick="executeConfirm()" class="btn btn-danger px-4 py-2">Ya, Lanjutkan</button>
+    <!-- MODAL KONFIRMASI TINDAKAN -->
+    <div id="modalConfirm" class="fixed inset-0 z-[90] hidden flex items-center justify-center p-4 no-print" onclick="if(event.target===this)closeConfirm()">
+        <div id="confirmModalCard" class="notice-card bg-white w-full max-w-md overflow-hidden" data-variant="error" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+            <div class="notice-stripe" id="confirmStripe"></div>
+            <div class="p-5 sm:p-6 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3.5 min-w-0">
+                        <div id="confirmIconBox" class="notice-icon-box">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                        </div>
+                        <div class="space-y-1 min-w-0">
+                            <span id="confirmBadge" class="notice-badge">Konfirmasi Diperlukan</span>
+                            <h3 id="confirmTitle" class="font-semibold text-base text-slate-900 leading-snug pt-0.5">Konfirmasi Tindakan</h3>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeConfirm()" class="w-7 h-7 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center flex-shrink-0 transition" aria-label="Tutup">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <p id="confirmMessage" class="text-sm text-slate-700 leading-relaxed">Apakah Anda yakin?</p>
+                <div id="confirmHint" class="notice-hint">Pilih <b>Batal</b> bila Anda tidak jadi melanjutkan — tidak ada data yang berubah.</div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" id="btnConfirmCancel" onclick="closeConfirm()" class="btn btn-secondary px-4 py-2">Batal</button>
+                    <button type="button" id="btnConfirmOk" onclick="executeConfirm()" class="btn btn-danger px-4 py-2">Ya, Lanjutkan</button>
+                </div>
             </div>
         </div>
     </div>

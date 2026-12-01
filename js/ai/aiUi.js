@@ -301,7 +301,7 @@ const AIUI = (() => {
         const ctl = new AbortController();
         btn._aiCtl = ctl;
         const orig = btn.innerHTML;
-        btn.innerHTML = '⏳ ' + busyText + '... (klik untuk batal)';
+        btn.innerHTML = busyText + '... (klik untuk batal)';
         try {
             return await fn(ctl.signal);
         } catch (e) {

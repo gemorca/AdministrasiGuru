@@ -52,7 +52,7 @@
 
         function restoreJSON() {
             let file = document.getElementById('fileRestore').files[0];
-            if (!file) { showModal("Perhatian", "Pilih file backup terlebih dahulu!", "⚠️"); return; }
+            if (!file) { showModal("Perhatian", "Silakan pilih berkas cadangan (.json) terlebih dahulu sebelum memulai pemulihan."); return; }
             let mode = (document.getElementById('restoreMode') || {}).value === 'timpa' ? 'timpa' : 'gabung';
             let reader = new FileReader();
             reader.onload = function (evt) {

@@ -123,7 +123,7 @@
         async function analyzeAndGenerateAllAI() {
             let desc = document.getElementById('uniCpDesc').value.trim();
             let specificTopic = document.getElementById('uniSpecificTopic').value.trim();
-            if(!desc) { showModal("Peringatan", "Tempelkan (Paste) Teks Capaian Pembelajaran (CP) terlebih dahulu sebelum diklik Analisis.", "⚠️"); return; }
+            if(!desc) { showModal("Peringatan", "Silakan tempelkan teks Capaian Pembelajaran (CP) pada kolom nomor 1 terlebih dahulu sebelum menekan tombol Analisis."); return; }
             if (!AIUI.ensureReady()) return;
 
             let btn = document.getElementById('btnGenAllAI');
