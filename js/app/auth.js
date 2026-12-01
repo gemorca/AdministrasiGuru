@@ -400,7 +400,21 @@ const Auth = (() => {
             Sync.configure({ remote, userId: Cloud.user.id, role: Cloud.role, onRemoteApplied: handleRemoteApplied });
             await Sync.pullAll();
 
-            // 4. Jalankan aplikasi utama
+            // 4. Aktifkan pemantau perubahan Store SEBELUM initApp() agar data bawaan
+            //    (periode/kelas awal & pengaturan) langsung masuk antrean sinkronisasi Spreadsheet.
+            if (unsubSync) { unsubSync(); unsubSync = null; }
+            unsubSync = Sync.onStatus(renderSyncBadge);
+            const pollMs = (window.APP_CONFIG && window.APP_CONFIG.syncPollMs !== undefined) ? window.APP_CONFIG.syncPollMs : 60000;
+            Sync.start({
+                remote,
+                userId: Cloud.user.id,
+                role: Cloud.role,
+                pollMs,
+                immediate: false,
+                onRemoteApplied: handleRemoteApplied
+            });
+
+            // 5. Jalankan aplikasi utama
             Cloud.ready = true;
             hideGate();
 
@@ -416,17 +430,15 @@ const Auth = (() => {
             applyRoleVisibility();
             renderHeader();
 
-            if (unsubSync) { unsubSync(); unsubSync = null; }
-            unsubSync = Sync.onStatus(renderSyncBadge);
-            const pollMs = (window.APP_CONFIG && window.APP_CONFIG.syncPollMs !== undefined) ? window.APP_CONFIG.syncPollMs : 60000;
-            Sync.start({
-                remote,
-                userId: Cloud.user.id,
-                role: Cloud.role,
-                pollMs,
-                immediate: Sync.getQueue().length > 0,
-                onRemoteApplied: handleRemoteApplied
-            });
+            // Pastikan data lokal yang sempat tersimpan sebelum pemantau aktif ikut terdorong satu kali
+            const bootSyncKey = 'sync_boot_fixed_v1_' + Cloud.user.id;
+            if (!Store.metaGet(bootSyncKey, false)) {
+                Sync.enqueueAll({ userId: Cloud.user.id, role: Cloud.role });
+                Store.metaSet(bootSyncKey, true);
+            }
+            if (Sync.getQueue().length > 0) {
+                Sync.syncNow().catch(() => {});
+            }
             renderSyncBadge(Sync.status());
         } catch (err) {
             showGateError(err && err.message ? err.message : String(err));
@@ -1044,8 +1056,28 @@ const Auth = (() => {
 
     function sessionToken() { return remote && typeof remote.sessionToken === 'function' ? remote.sessionToken() : ''; }
 
+    async function syncSpreadsheetViews() {
+        if (!Cloud.enabled || !Cloud.isAdmin() || !remote || typeof remote.syncViews !== 'function') return;
+        const btn = $('btnSyncViews');
+        if (btn) { btn.disabled = true; btn.innerText = 'Menyusun Tabel...'; }
+        try {
+            await Sync.syncNow();
+            const res = await remote.syncViews();
+            if (res && res.ok) {
+                teamMsg('Seluruh 11 tab menu di Google Spreadsheet berhasil dibuat/diperbarui dan sheet teknis disembunyikan.', false);
+            } else {
+                teamMsg('Gagal menyegarkan tabel Spreadsheet.', true);
+            }
+        } catch (err) {
+            teamMsg('Gagal menyegarkan tabel: ' + (err && err.message ? err.message : err), true);
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerText = 'Segarkan Tabel Spreadsheet'; }
+        }
+    }
+
     return {
         sessionToken,
+        syncSpreadsheetViews,
         isCloudConfigured,
         boot,
         submitLogin,

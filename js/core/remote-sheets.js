@@ -119,7 +119,8 @@ const RemoteSheets = (() => {
             revokeInvite: inviteId => call({ action: 'revoke_invite', invite_id: String(inviteId) }),
             setMemberRole: (userId, role) => call({ action: 'set_role', user_id: String(userId), role }),
             removeMember: userId => call({ action: 'remove_member', user_id: String(userId) }),
-            resetMemberPassword: userId => call({ action: 'reset_password', user_id: String(userId) })
+            resetMemberPassword: userId => call({ action: 'reset_password', user_id: String(userId) }),
+            syncViews: () => call({ action: 'sync_views' })
         };
     }
 

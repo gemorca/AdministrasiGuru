@@ -4,6 +4,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+const resolveGs = (...names) => {
+    for (const rel of names) {
+        const p = path.join(__dirname, rel);
+        if (fs.existsSync(p)) return p;
+    }
+    throw new Error('Berkas Apps Script tidak ditemukan: ' + names.join(', '));
+};
+const CODE_GS_PATH = resolveGs('../../apps-script/Code.gs', '../../Kode.gs', '../../Code.gs');
+
 function makeProxy(props = {}, fetchImpl) {
     const store = { GEMINI_API_KEY: 'REAL-GEMINI-KEY', APP_TOKEN: 'tok-secret-1234567890', ...props };
     const fetched = [], logs = [];
@@ -20,7 +29,7 @@ function makeProxy(props = {}, fetchImpl) {
         console: { log: x => logs.push(x) }
     };
     vm.createContext(sandbox);
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../../apps-script/Code.gs'), 'utf8'), sandbox);
+    vm.runInContext(fs.readFileSync(CODE_GS_PATH, 'utf8'), sandbox);
     const post = body => JSON.parse(sandbox.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).text);
     return { post, fetched, logs, store, sandbox };
 }
@@ -105,7 +114,7 @@ test('proxy: tidak menulis isi permintaan/jawaban ke log', () => {
     const p = makeProxy();
     p.post(good); p.post({ ...good, token: 'x' });
     assert.deepEqual(p.logs, []);
-    const src = fs.readFileSync(path.join(__dirname, '../../apps-script/Code.gs'), 'utf8');
+    const src = fs.readFileSync(CODE_GS_PATH, 'utf8');
     assert.ok(!/Logger\.|console\./.test(src.split('function setupCheck')[0]));
 });
 

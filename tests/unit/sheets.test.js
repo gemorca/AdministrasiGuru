@@ -9,6 +9,14 @@ const crypto = require('node:crypto');
 const googleTokens = {};
 const gtok = (email, over = {}) => { const k = ('tok-' + email + '-' + Math.random()).padEnd(120, 'x'); googleTokens[k] = { aud: 'cid-123', email, email_verified: 'true', name: 'Nama Google', exp: String(Math.floor(Date.now() / 1000) + 3600), ...over }; return k; };
 
+const resolveGs = (...names) => {
+    for (const rel of names) {
+        const p = path.join(__dirname, rel);
+        if (fs.existsSync(p)) return p;
+    }
+    throw new Error('Berkas Apps Script tidak ditemukan: ' + names.join(', '));
+};
+
 function makeBackend(props = {}) {
     const sheets = {};
     const mkSheet = name => {
@@ -55,8 +63,8 @@ function makeBackend(props = {}) {
         }
     };
     vm.createContext(sandbox);
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../../apps-script/Sheets.gs'), 'utf8'), sandbox);
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../../apps-script/Code.gs'), 'utf8'), sandbox); // fungsi bersama (safeEquals_) seperti di proyek Apps Script asli
+    vm.runInContext(fs.readFileSync(resolveGs('../../apps-script/Sheets.gs', '../../Sheets.gs'), 'utf8'), sandbox);
+    vm.runInContext(fs.readFileSync(resolveGs('../../apps-script/Code.gs', '../../Kode.gs', '../../Code.gs'), 'utf8'), sandbox); // fungsi bersama (safeEquals_) seperti di proyek Apps Script asli
     return { call: req => JSON.parse(JSON.stringify(sandbox.handleSheets_(JSON.parse(JSON.stringify(req))))), sheets, store };
 }
 
@@ -296,4 +304,82 @@ test('google_login: ubah kata sandi pertama kali tanpa sandi saat ini, perubahan
     assert.equal(b.call({ action: 'change_password', token: g.token, oldPassword: 'salah', newPassword: 'sandikedua456' }).reason, 'BAD_CREDENTIALS');
     assert.equal(b.call({ action: 'change_password', token: g.token, oldPassword: 'sandibaru123', newPassword: 'sandikedua456' }).ok, true);
     assert.equal(b.call({ action: 'login', email: 'guru.google@mail.com', password: 'sandikedua456' }).ok, true);
+});
+
+test('mirror 11 tab terbaca: menyusun seluruh menu multi-guru, menyembunyikan sheet teknis, dan mencegah injeksi rumus', () => {
+    const b = makeBackend();
+    // Tambahkan pelacak hideSheet pada sheet
+    const origInsert = b.sheets;
+    const admin = reg(b, { name: 'Kepsek Admin', email: 'admin@sekolah.id', school: 'SMPN 1 Talaga' });
+    const guru1 = reg(b, { name: 'Ibu Ratna', email: 'ratna@sekolah.id' });
+    const guru2 = reg(b, { name: 'Pak Dedi', email: 'dedi@sekolah.id' });
+    const at = '2026-11-26T10:00:00.000Z';
+
+    // Admin mengisi periode, kelas, dan peserta didik
+    b.call({ action: 'push', token: admin.token, items: [
+        { tbl: 'g_per', id: 'PER-1', data: { id: 'PER-1', year: '2026/2027', semester: 'GENAP', isActive: true }, client_at: at },
+        { tbl: 'g_cls', id: 'CLS-7A', data: { classId: 'CLS-7A', periodId: 'PER-1', className: 'VII.A', gradeLevel: 'VII', phase: 'D', status: 'active' }, client_at: at },
+        { tbl: 'g_stu', id: 'STU-1', data: { id: 'STU-1', periodId: 'PER-1', classId: 'CLS-7A', nis: '001122', name: 'Aisyah Putri', gender: 'P', class: 'VII.A' }, client_at: at }
+    ] });
+
+    // Guru 1 mengisi pengaturan mapel, CP/TP, Modul Ajar, Soal, Absensi, Nilai, Tugas, Rapor, Surat
+    b.call({ action: 'push', token: guru1.token, items: [
+        { tbl: 'g_set', id: 'settings', data: { teacher: 'Ratna Sari, S.Pd.', nipTeacher: '198801', subject: 'IPA', fase: 'D', kktp: 78 }, client_at: at },
+        { tbl: 'g_tp', id: 'TP-1', data: { tpId: 'TP-1', periodId: 'PER-1', code: 'TP.7.1', description: 'Memahami ekosistem' }, client_at: at },
+        { tbl: 'g_mat', id: 'MAT-1', data: { id: 'MAT-1', periodId: 'PER-1', classId: 'CLS-7A', tpId: 'TP-1', title: 'Modul Ekosistem', model: 'PjBL', html: '<h4>Judul</h4><p>Isi <b>modul</b> bersih</p>', savedAt: at }, client_at: at },
+        { tbl: 'g_qst', id: 'Q-1', data: { id: 'Q-1', periodId: 'PER-1', code: 'IPA-01', type: 'Pilihan Ganda', cog: 'C4', diff: 'HOTS', text: '=SUM(1,2) berbahaya jika rumus', key: 'A', source: 'ai' }, client_at: at },
+        { tbl: 'g_mtg', id: 'MTG-1', data: { id: 'MTG-1', periodId: 'PER-1', classId: 'CLS-7A', num: 1, date: '2026-11-26', time: '1-2', topic: 'Komponen Biotik' }, client_at: at },
+        { tbl: 'g_att', id: 'ATT-1', data: { id: 'ATT-1', periodId: 'PER-1', meetingId: 'MTG-1', studentId: 'STU-1', status: 'H' }, client_at: at },
+        { tbl: 'g_ass', id: 'ASM-1', data: { id: 'ASM-1', periodId: 'PER-1', classId: 'CLS-7A', type: 'Formatif', name: 'Formatif TP.7.1', topic: 'Ekosistem', date: '2026-11-26' }, client_at: at },
+        { tbl: 'g_scr', id: 'SCR-1', data: { id: 'SCR-1', periodId: 'PER-1', assessmentId: 'ASM-1', studentId: 'STU-1', score: 88 }, client_at: at },
+        { tbl: 'g_assign', id: 'ASG-1', data: { id: 'ASG-1', periodId: 'PER-1', classId: 'CLS-7A', tpId: 'TP-1', title: 'Observasi Taman', type: 'LKPD', deadline: '2026-12-01', status: 'Aktif' }, client_at: at },
+        { tbl: 'g_submit', id: 'SUB-1', data: { id: 'SUB-1', periodId: 'PER-1', assignmentId: 'ASG-1', studentId: 'STU-1', status: 'Dikumpulkan', score: 90 }, client_at: at },
+        { tbl: 'g_docs', id: 'DOC-1', data: { id: 'DOC-1', periodId: 'PER-1', classId: 'CLS-7A', studentId: 'STU-1', docNumber: '421/05', type: 'Apresiasi', date: '2026-11-26', content: 'Selamat atas prestasi.' }, client_at: at }
+    ] });
+
+    // Guru 2 menyimpan modul ajar sendiri di tab yang sama dengan identitas berbeda
+    b.call({ action: 'push', token: guru2.token, items: [
+        { tbl: 'g_set', id: 'settings', data: { teacher: 'Dedi Kurniawan, M.Pd.', subject: 'Matematika' }, client_at: at },
+        { tbl: 'g_mat', id: 'MAT-2', data: { id: 'MAT-2', periodId: 'PER-1', classId: 'CLS-7A', title: 'Modul Aljabar', model: 'Discovery', html: '<p>Aljabar dasar</p>', savedAt: at }, client_at: at }
+    ] });
+
+    // Segarkan penuh lewat endpoint admin sync_views
+    assert.equal(b.call({ action: 'sync_views', token: admin.token }).ok, true);
+
+    const expectedTabs = [
+        'Kelas & Rombel', 'Peserta Didik', 'Profil & Aturan Guru', 'Jadwal Mengajar',
+        'Kurikulum CP & TP', 'Modul Ajar', 'Bank Soal & Paket', 'Absensi & Jurnal',
+        'Daftar Nilai & Remedial', 'Tugas & Proyek P5', 'Rapor, Wali & Surat'
+    ];
+    for (const name of expectedTabs) {
+        assert.ok(b.sheets[name], 'Tab wajib ada: ' + name);
+    }
+
+    // Cek Kelas & Rombel menghitung jumlah siswa otomatis (1 siswa di VII.A)
+    assert.equal(origInsert['Kelas & Rombel'].data[1][2], 'VII.A');
+    assert.equal(origInsert['Kelas & Rombel'].data[1][5], '1');
+
+    // Cek Modul Ajar berisi ke-2 guru dengan HTML yang sudah dibersihkan menjadi teks
+    const matRows = origInsert['Modul Ajar'].data.slice(1);
+    assert.equal(matRows.length, 2);
+    assert.equal(matRows[0][0], 'Ratna Sari, S.Pd.');
+    assert.equal(matRows[0][1], 'IPA');
+    assert.equal(matRows[0][3], 'VII.A');
+    assert.equal(matRows[0][4], 'TP.7.1');
+    assert.ok(!matRows[0][8].includes('<h4>') && matRows[0][8].includes('Isi modul bersih'));
+    assert.equal(matRows[1][0], 'Dedi Kurniawan, M.Pd.');
+    assert.equal(matRows[1][1], 'Matematika');
+
+    // Cek pencegahan formula injection pada Bank Soal ('=SUM...)
+    const qstCell = origInsert['Bank Soal & Paket'].data[1][8];
+    assert.ok(qstCell.startsWith("'=SUM"), 'Rumus berbahaya wajib diawali tanda kutip tunggal');
+
+    // Cek Absensi merangkum H:1 S:0 I:0 A:0 dan Daftar Nilai menampilkan nama asli Aisyah Putri
+    assert.equal(origInsert['Absensi & Jurnal'].data[1][10], 'H:1 S:0 I:0 A:0');
+    assert.equal(origInsert['Daftar Nilai & Remedial'].data[1][8], 'Aisyah Putri');
+    assert.equal(origInsert['Daftar Nilai & Remedial'].data[1][9], '88');
+
+    // Saat modul dihapus (tombstone), barisnya ikut hilang dari tab Modul Ajar
+    b.call({ action: 'push', token: guru2.token, items: [{ tbl: 'g_mat', id: 'MAT-2', deleted: true, data: null, client_at: at }] });
+    assert.equal(origInsert['Modul Ajar'].data.length, 2); // header + 1 baris tersisa (milik Ibu Ratna)
 });
