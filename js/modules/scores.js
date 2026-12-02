@@ -1,32 +1,45 @@
 // js/modules/scores.js
 // Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
-        function openAssessModal(type) {
+        function openAssessModal(type, editId = null) {
             let form = document.getElementById('formAssessment');
             if(form) form.reset();
+            let elId = document.getElementById('asmId');
+            if (elId) elId.value = '';
+            let existing = editId ? allAssessments.find(x => x.id === editId) : null;
+            if (existing) type = existing.type;
             let asmTypeField = document.getElementById('asmType');
             if(asmTypeField) asmTypeField.value = type;
             let asmDisplay = document.getElementById('asmTypeDisplay');
             if(asmDisplay) asmDisplay.value = type;
+            let titleEl = document.getElementById('modalAssessmentTitle');
+            if (titleEl) titleEl.innerText = existing ? 'Edit Asesmen' : 'Tambah Asesmen Baru';
             
             let nameField = document.getElementById('asmName');
             let topicInput = document.getElementById('asmTopicInputGroup');
             let tpInput = document.getElementById('asmTpInputGroup');
+            let dateField = document.getElementById('asmDate');
+            if (dateField) dateField.value = existing ? (existing.date || '') : new Date().toISOString().split('T')[0];
             
             if (type === 'Formatif') {
                 if(tpInput) tpInput.classList.remove('hidden');
                 if(topicInput) topicInput.classList.add('hidden');
-                if(nameField) nameField.value = "Formatif TP";
+                if(nameField) nameField.value = existing ? existing.name : "Formatif TP";
                 let sel = document.getElementById('asmTp');
-                if(sel) sel.innerHTML = tpList.length ? tpList.map(t => `<option value="${t.tpId}">${esc(t.code)} - ${esc(t.description.substring(0,40))}...</option>`).join('') : '<option value="">(Belum ada TP dirumuskan)</option>';
+                if(sel) {
+                    sel.innerHTML = tpList.length ? tpList.map(t => `<option value="${t.tpId}">${esc(t.code)} - ${esc(t.description.substring(0,40))}...</option>`).join('') : '<option value="">(Belum ada TP dirumuskan)</option>';
+                    if (existing && existing.tpId) sel.value = existing.tpId;
+                }
             } else if (type === 'Sumatif') {
                 if(tpInput) tpInput.classList.add('hidden');
                 if(topicInput) topicInput.classList.remove('hidden');
-                if(nameField) nameField.value = "Sumatif Lingkup Materi";
+                if(nameField) nameField.value = existing ? existing.name : "Sumatif Lingkup Materi";
+                if (existing) document.getElementById('asmTopic').value = existing.topic || '';
             } else { 
                 if(tpInput) tpInput.classList.add('hidden');
                 if(topicInput) topicInput.classList.add('hidden'); 
-                if(nameField) nameField.value = type;
+                if(nameField) nameField.value = existing ? existing.name : type;
             }
+            if (existing && elId) elId.value = existing.id;
             
             let modal = document.getElementById('modalAssessment');
             if(modal) modal.classList.remove('hidden');
@@ -34,8 +47,10 @@
 
         function saveAssessment(e) {
             e.preventDefault();
+            let editId = document.getElementById('asmId')?.value || '';
             let type = document.getElementById('asmType').value;
             let name = document.getElementById('asmName').value.trim();
+            let date = document.getElementById('asmDate')?.value || new Date().toISOString().split('T')[0];
             let topic = "";
             let tpId = null;
 
@@ -44,28 +59,40 @@
                 if(!tpId) { showModal("Peringatan", "Harap rumuskan Tujuan Pembelajaran (TP) pada menu Kurikulum terlebih dahulu.", "⚠️"); return; }
                 let tp = tpList.find(t => t.tpId === tpId);
                 topic = tp ? tp.code : '';
-                name = `Formatif ${topic}`;
+                if (!editId || name === 'Formatif TP') name = `Formatif ${topic}`;
             } else if (type === 'Sumatif') {
                 topic = document.getElementById('asmTopic').value.trim() || 'Materi Umum';
             } else {
-                // UTS/UAS hanya satu per kelas dan periode. Bila sudah ada, buka input nilainya
-                // (nilai lama TIDAK dihapus).
-                let existing = allAssessments.find(a => a.periodId === activePeriodId && a.classId === activeClassId && a.type === type);
-                if (existing) {
-                    document.getElementById('modalAssessment').classList.add('hidden');
-                    openScoreEntry(existing.id);
-                    return;
+                if (!editId) {
+                    let existing = allAssessments.find(a => a.periodId === activePeriodId && a.classId === activeClassId && a.type === type);
+                    if (existing) {
+                        document.getElementById('modalAssessment').classList.add('hidden');
+                        openScoreEntry(existing.id);
+                        return;
+                    }
                 }
                 topic = type;
             }
 
+            if (editId) {
+                let idx = allAssessments.findIndex(a => a.id === editId);
+                if (idx >= 0) Object.assign(allAssessments[idx], { name, topic, tpId, date });
+                document.getElementById('asmId').value = '';
+                saveAllData();
+                loadActiveContextData();
+                renderRecapScores();
+                document.getElementById('modalAssessment').classList.add('hidden');
+                showModal("Sukses", "Data asesmen berhasil diperbarui.", "✅");
+                return;
+            }
+
             let aId = genId('ASM');
-            allAssessments.push({ id: aId, periodId: activePeriodId, classId: activeClassId, type, name, topic, tpId, date: new Date().toISOString().split('T')[0] });
+            allAssessments.push({ id: aId, periodId: activePeriodId, classId: activeClassId, type, name, topic, tpId, date });
             saveAllData();
             loadActiveContextData();
             renderRecapScores();
             document.getElementById('modalAssessment').classList.add('hidden');
-            openScoreEntry(aId); // nilai diisi guru; tidak ada nilai contoh acak
+            openScoreEntry(aId);
         }
 
         // ---------- Pembaca nilai ----------
@@ -94,7 +121,8 @@
                     <td class="px-4 py-2 text-center text-xs font-bold ${warn}">${filled}/${students.length}</td>
                     <td class="px-4 py-2 text-center whitespace-nowrap">
                         <button onclick="openScoreEntry('${a.id}')" class="bg-blue-600 text-white px-3 py-1 rounded text-xs font-bold">Input Nilai</button>
-                        <button onclick="deleteAssessment('${a.id}')" class="bg-red-50 text-red-600 border border-red-100 px-3 py-1 rounded text-xs font-bold">Hapus</button>
+                        <button onclick="openAssessModal('${a.type}', '${a.id}')" class="bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded text-xs font-bold">Edit</button>
+                        <button onclick="deleteAssessment('${a.id}')" class="bg-red-50 text-red-600 border border-red-100 px-2.5 py-1 rounded text-xs font-bold">Hapus</button>
                     </td>
                 </tr>`;
             }).join('') : `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400 italic text-sm">Belum ada asesmen. Gunakan tombol + Formatif, + Sumatif, Input UTS, atau Input UAS.</td></tr>`;
@@ -109,6 +137,27 @@
                 loadActiveContextData();
                 renderRecapScores();
             });
+        }
+
+        function clearAllAssessments() {
+            if (!assessments.length && !scores.length) {
+                showModal("Informasi", "Daftar asesmen dan nilai pada kelas ini sudah kosong.", "ℹ️");
+                return;
+            }
+            let aIds = new Set(assessments.map(a => a.id));
+            let stIds = new Set(students.map(s => s.id));
+            showConfirm(`Kosongkan seluruh ${assessments.length} asesmen beserta semua nilai siswa di kelas aktif ini? Tindakan ini permanen.`, () => {
+                allAssessments = allAssessments.filter(a => !aIds.has(a.id));
+                allScores = allScores.filter(s => !aIds.has(s.assessmentId) && !(s.periodId === activePeriodId && stIds.has(s.studentId)));
+                saveAllData();
+                loadActiveContextData();
+                renderRecapScores();
+                showModal("Sukses", "Seluruh asesmen dan nilai di kelas ini telah dikosongkan.", "✅");
+            });
+        }
+
+        function clearScoreEntryInputs() {
+            document.querySelectorAll('#scoreEntryBody .score-entry-input').forEach(inp => { inp.value = ''; });
         }
 
         function openScoreEntry(asmId) {

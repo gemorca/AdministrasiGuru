@@ -18,17 +18,24 @@
                     <td class="p-3 font-bold text-slate-800">${esc(d.docNumber)}</td>
                     <td class="p-3 text-xs"><span class="bg-blue-50 border border-blue-100 text-blue-700 px-2.5 py-1 rounded-lg font-bold">${esc(d.type)}</span></td>
                     <td class="p-3 text-xs font-semibold text-slate-600">${esc(stName)}</td>
-                    <td class="p-3 text-center flex gap-1 justify-center">
-                        <button onclick="printFormalLetter('${d.id}')" class="text-white bg-slate-800 font-bold text-[10px] px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-700 transition">🖨️ Cetak</button>
-                        <button onclick="deleteDocument('${d.id}')" class="text-red-600 font-bold text-[10px] bg-red-50 border border-red-100 px-3 py-1.5 rounded-lg shadow-sm hover:bg-red-100 transition">🗑️ Hapus</button>
+                    <td class="p-3 text-center flex gap-1 justify-center flex-wrap">
+                        <button onclick="printFormalLetter('${d.id}')" class="text-white bg-slate-800 font-bold text-[10px] px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-slate-700 transition">🖨️ Cetak</button>
+                        <button onclick="openModalDocument('${d.id}')" class="text-blue-700 font-bold text-[10px] bg-blue-50 border border-blue-100 px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-blue-100 transition">Edit</button>
+                        <button onclick="deleteDocument('${d.id}')" class="text-red-600 font-bold text-[10px] bg-red-50 border border-red-100 px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-red-100 transition">Hapus</button>
                     </td>
                 </tr>`;
             }).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Belum ada dokumen surat resmi yang dibuat.</td></tr>`;
         }
 
-        function openModalDocument() {
+        function openModalDocument(id = null) {
+            if (!students.length && !id) {
+                showModal("Peringatan", "Belum ada peserta didik di kelas ini. Tambahkan peserta didik terlebih dahulu.", "⚠️");
+                return;
+            }
             let form = document.getElementById('formDocument');
             if(form) form.reset();
+            let elId = document.getElementById('docId');
+            if (elId) elId.value = '';
             
             let selSt = document.getElementById('docStudentId');
             if(selSt) {
@@ -37,6 +44,22 @@
             
             let d = document.getElementById('docDate');
             if(d) d.value = new Date().toISOString().split('T')[0];
+
+            let titleEl = document.getElementById('modalDocumentTitle');
+            if (id && typeof id === 'string') {
+                let doc = allDocuments.find(x => x.id === id);
+                if (doc) {
+                    if (elId) elId.value = doc.id;
+                    document.getElementById('docNumber').value = doc.docNumber || '';
+                    document.getElementById('docType').value = doc.type || 'Pemanggilan Orang Tua / Wali';
+                    if (selSt) selSt.value = doc.studentId || '';
+                    if (d) d.value = doc.date || '';
+                    document.getElementById('docContent').value = doc.content || '';
+                    if (titleEl) titleEl.innerText = 'Edit Surat Resmi';
+                }
+            } else if (titleEl) {
+                titleEl.innerText = 'Buat Surat Resmi Baru';
+            }
             
             document.getElementById('modalDocument').classList.remove('hidden');
         }
@@ -64,24 +87,31 @@
 
         function saveDocument(e) {
             e.preventDefault();
+            let elId = document.getElementById('docId');
+            let id = (elId && elId.value) ? elId.value : '';
             let docNumber = document.getElementById('docNumber').value.trim();
             let type = document.getElementById('docType').value;
             let studentId = document.getElementById('docStudentId').value;
             let date = document.getElementById('docDate').value;
             let content = document.getElementById('docContent').value.trim();
             
-            allDocuments.push({
-                id: genId('DOC'),
-                periodId: activePeriodId,
-                classId: activeClassId,
-                studentId, docNumber, type, date, content
-            });
-            
+            let idx = id ? allDocuments.findIndex(d => d.id === id) : -1;
+            if (idx >= 0) {
+                Object.assign(allDocuments[idx], { studentId, docNumber, type, date, content });
+            } else {
+                allDocuments.push({
+                    id: genId('DOC'),
+                    periodId: activePeriodId,
+                    classId: activeClassId,
+                    studentId, docNumber, type, date, content
+                });
+            }
+            if (elId) elId.value = '';
             saveAllData();
             loadActiveContextData();
             renderDocuments();
             document.getElementById('modalDocument').classList.add('hidden');
-            showModal("Sukses", "Dokumen surat resmi berhasil disimpan di arsip.", "✅");
+            showModal("Sukses", idx >= 0 ? "Dokumen surat resmi berhasil diperbarui." : "Dokumen surat resmi berhasil disimpan di arsip.", "✅");
         }
 
         function deleteDocument(id) {
@@ -90,6 +120,21 @@
                 saveAllData();
                 loadActiveContextData();
                 renderDocuments();
+            });
+        }
+
+        function clearAllDocuments() {
+            if (!docList.length) {
+                showModal("Informasi", "Arsip surat resmi pada kelas ini sudah kosong.", "ℹ️");
+                return;
+            }
+            let ids = new Set(docList.map(d => d.id));
+            showConfirm(`Kosongkan seluruh ${docList.length} dokumen surat resmi pada kelas aktif ini?`, () => {
+                allDocuments = allDocuments.filter(d => !ids.has(d.id));
+                saveAllData();
+                loadActiveContextData();
+                renderDocuments();
+                showModal("Sukses", "Seluruh surat resmi pada kelas ini telah dikosongkan.", "✅");
             });
         }
         

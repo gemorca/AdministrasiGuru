@@ -130,6 +130,21 @@
             });
         }
 
+        function clearAllFollowUps() {
+            if (!followUps.length) {
+                showModal('Informasi', 'Riwayat tindak lanjut remedial & pengayaan di kelas ini sudah kosong.', 'ℹ️');
+                return;
+            }
+            let ids = new Set(followUps.map(f => f.id));
+            showConfirm(`Kosongkan seluruh ${followUps.length} catatan tindak lanjut remedial & pengayaan di kelas aktif ini?`, () => {
+                allFollowUps = allFollowUps.filter(f => !ids.has(f.id));
+                saveAllData();
+                loadActiveContextData();
+                renderAnalysis();
+                showModal('Sukses', 'Seluruh catatan tindak lanjut di kelas ini telah dikosongkan.', '✅');
+            });
+        }
+
         // ---------- Rekomendasi AI (disetujui guru -> tersimpan ke tindak lanjut) ----------
         function weakTpsOf(stId, kktp) {
             let ids = new Set();

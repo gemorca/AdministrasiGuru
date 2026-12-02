@@ -3,8 +3,16 @@
         function initRaporModule() {
             let sel = document.getElementById('raporStudentSelect');
             if (sel) {
-                sel.innerHTML = students.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.nis)})</option>`).join('');
+                sel.innerHTML = students.length
+                    ? students.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.nis)})</option>`).join('')
+                    : '<option value="">(Belum ada siswa di kelas ini)</option>';
                 if (students.length > 0) renderStudentRapor(students[0].id);
+                else {
+                    ['rpName', 'rpNis', 'rpClass', 'rpSubject', 'rpPeriod'].forEach(id => { let el = document.getElementById(id); if (el) el.innerText = '-'; });
+                    let tb = document.getElementById('rpTableBody'); if (tb) tb.innerHTML = '';
+                    let nar = document.getElementById('rpNarration'); if (nar) nar.innerText = 'Belum ada peserta didik pada kelas ini.';
+                    let inp = document.getElementById('rpNarrationEdit'); if (inp) inp.value = '';
+                }
             }
         }
 
@@ -57,8 +65,52 @@
             let descObj = allRaporDescriptions.find(d => d.studentId === stId && d.periodId === activePeriodId);
             let narEl = document.getElementById('rpNarration');
             if (narEl) {
-                narEl.innerText = descObj ? descObj.text : 'Belum ada narasi deskripsi capaian. Klik \'Generate Narasi Otomatis\' untuk menyusun draf, lalu setujui.';
+                narEl.innerText = descObj ? descObj.text : 'Belum ada narasi deskripsi capaian. Klik \'Generate Narasi Otomatis\' atau tulis manual di bawah, lalu simpan.';
             }
+            let editBox = document.getElementById('rpNarrationEdit');
+            if (editBox) editBox.value = descObj ? descObj.text : '';
+        }
+
+        function saveStudentRaporNarration() {
+            let stId = document.getElementById('raporStudentSelect')?.value;
+            let s = students.find(x => x.id === stId);
+            if (!s) { showModal('Peringatan', 'Pilih peserta didik terlebih dahulu.', '⚠️'); return; }
+            let text = (document.getElementById('rpNarrationEdit')?.value || '').trim();
+            if (!text) { showModal('Peringatan', 'Narasi rapor masih kosong.', '⚠️'); return; }
+            let idx = allRaporDescriptions.findIndex(d => d.studentId === stId && d.periodId === activePeriodId);
+            if (idx >= 0) allRaporDescriptions[idx].text = text;
+            else allRaporDescriptions.push({ id: genId('RD'), studentId: stId, periodId: activePeriodId, text });
+            saveAllData();
+            loadActiveContextData();
+            renderStudentRapor(stId);
+            showModal('Tersimpan', 'Narasi rapor siswa berhasil disimpan.', '✅');
+        }
+
+        function deleteStudentRaporNarration() {
+            let stId = document.getElementById('raporStudentSelect')?.value;
+            if (!stId) return;
+            let exists = allRaporDescriptions.some(d => d.studentId === stId && d.periodId === activePeriodId);
+            if (!exists) { showModal('Informasi', 'Narasi rapor siswa ini sudah kosong.', 'ℹ️'); return; }
+            showConfirm('Hapus narasi rapor untuk siswa ini?', () => {
+                allRaporDescriptions = allRaporDescriptions.filter(d => !(d.studentId === stId && d.periodId === activePeriodId));
+                saveAllData();
+                loadActiveContextData();
+                renderStudentRapor(stId);
+            });
+        }
+
+        function clearAllRaporNarrations() {
+            let stIds = new Set(students.map(s => s.id));
+            let count = allRaporDescriptions.filter(d => d.periodId === activePeriodId && stIds.has(d.studentId)).length;
+            if (!count) { showModal('Informasi', 'Seluruh narasi rapor pada kelas ini sudah kosong.', 'ℹ️'); return; }
+            showConfirm(`Kosongkan seluruh ${count} narasi rapor siswa pada kelas aktif ini?`, () => {
+                allRaporDescriptions = allRaporDescriptions.filter(d => !(d.periodId === activePeriodId && stIds.has(d.studentId)));
+                saveAllData();
+                loadActiveContextData();
+                let stId = document.getElementById('raporStudentSelect')?.value;
+                if (stId) renderStudentRapor(stId);
+                showModal('Sukses', 'Seluruh narasi rapor di kelas ini telah dikosongkan.', '✅');
+            });
         }
 
         // ---------- Data bersama untuk fitur AI Tahap 5 (rapor, laporan wali, surat) ----------

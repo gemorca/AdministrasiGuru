@@ -66,11 +66,14 @@
                 classes[existingIdx].className = cName;
                 classes[existingIdx].gradeLevel = grade;
                 classes[existingIdx].phase = phase;
+                allStudents.forEach(s => { if (s.classId === cId) s.class = cName; });
             } else {
                 classes.push({ classId: cId, periodId: activePeriodId, className: cName, gradeLevel: grade, phase, status: 'active' });
+                if (!activeClassId) activeClassId = cId;
             }
             
             saveAllData();
+            loadActiveContextData();
             document.getElementById('modalClass').classList.add('hidden');
             renderClasses();
             updateHeader();
@@ -79,18 +82,32 @@
         
         function deleteClass(id) {
             if (!requireAdminClassAction()) return;
-            if (classes.length <= 1) {
-                showModal("Peringatan", "Minimal harus ada 1 kelas aktif di dalam sistem sehingga kelas terakhir ini tidak dapat dihapus.");
-                return;
-            }
             showConfirm("Apakah Anda yakin ingin menghapus kelas ini?" + (Integrity.describe(Integrity.classDeps(id)) || ' Tidak ada data terkait.') + " Disarankan Backup JSON terlebih dahulu.", () => {
                 Integrity.cascadeClass(id);
                 if (activeClassId === id) {
-                    activeClassId = classes[0].classId; // Alihkan otomatis jika kelas aktif dihapus
+                    activeClassId = classes[0] ? classes[0].classId : null;
                 }
                 saveAllData();
                 loadActiveContextData();
                 renderClasses();
                 updateHeader();
+            });
+        }
+
+        function clearAllClasses() {
+            if (!requireAdminClassAction()) return;
+            if (!classes.length) {
+                showModal("Informasi", "Daftar kelas sudah kosong.", "ℹ️");
+                return;
+            }
+            showConfirm(`Kosongkan seluruh ${classes.length} kelas beserta semua data siswa, pertemuan, absensi, nilai, tugas, ulangan, dan jadwal di dalamnya? Tindakan ini permanen.`, () => {
+                classes.map(c => c.classId).forEach(id => Integrity.cascadeClass(id));
+                classes = [];
+                activeClassId = null;
+                saveAllData();
+                loadActiveContextData();
+                renderClasses();
+                updateHeader();
+                showModal("Sukses", "Seluruh kelas telah dikosongkan.", "✅");
             });
         }

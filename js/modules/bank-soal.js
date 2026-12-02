@@ -3,14 +3,19 @@
         function renderBankSoal() {
             let tbody = document.getElementById('bankSoalTableBody');
             if (!tbody) return;
-            tbody.innerHTML = questionList.length ? questionList.map(q => `
+            let qSearch = (document.getElementById('searchQuestion')?.value || '').toLowerCase();
+            let filtered = questionList.filter(q => !qSearch || String(q.text || '').toLowerCase().includes(qSearch) || String(q.code || '').toLowerCase().includes(qSearch));
+            tbody.innerHTML = filtered.length ? filtered.map(q => `
                 <tr>
                     <td class="p-3 font-bold text-slate-700">${esc(q.code)}</td>
                     <td class="p-3 text-slate-800 whitespace-pre-wrap">${esc(q.text)}${q.key ? `<div class="text-[11px] text-emerald-700 mt-1"><b>Kunci:</b> ${esc(q.key)}</div>` : ''}${q.explanation ? `<div class="text-[11px] text-slate-500">${esc(q.explanation)}</div>` : ''}${q.source === 'ai' ? '<div class="text-[10px] text-indigo-500 no-print">Dibuat dengan AI, sudah Anda tinjau</div>' : ''}</td>
                     <td class="p-3"><span class="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-bold rounded">${esc(q.type)}</span></td>
                     <td class="p-3 font-semibold">${esc(q.cog)}</td>
                     <td class="p-3">${esc(q.diff)}</td>
-                    <td class="p-3 text-center no-print"><button onclick="deleteQuestion('${q.id}')" class="text-red-600 font-bold text-xs bg-red-50 px-2.5 py-1 rounded-lg">Hapus</button></td>
+                    <td class="p-3 text-center no-print whitespace-nowrap">
+                        <button onclick="openModalQuestion('${q.id}')" class="text-blue-600 font-bold text-xs bg-blue-50 px-2.5 py-1 rounded-lg mr-1">Edit</button>
+                        <button onclick="deleteQuestion('${q.id}')" class="text-red-600 font-bold text-xs bg-red-50 px-2.5 py-1 rounded-lg">Hapus</button>
+                    </td>
                 </tr>
             `).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Belum ada butir soal dalam Bank Soal.</td></tr>`;
         }
@@ -175,30 +180,61 @@
             if (res) openAiPreview(res, tp, 'kisi');
         }
 
-        function openModalQuestion() {
+        function openModalQuestion(id = null) {
             let form = document.getElementById('formQuestionManual');
             if(form) form.reset();
+            let elId = document.getElementById('qManId');
+            if (elId) elId.value = '';
             let codeField = document.getElementById('qManCode');
             if(codeField) codeField.value = "IPA-VII-001";
+            let titleEl = document.getElementById('modalQuestionManualTitle');
+            if (id && typeof id === 'string') {
+                let q = allQuestions.find(x => x.id === id);
+                if (q) {
+                    if (elId) elId.value = q.id;
+                    if (codeField) codeField.value = q.code || '';
+                    document.getElementById('qManText').value = q.text || '';
+                    document.getElementById('qManType').value = q.type || 'Pilihan Ganda';
+                    document.getElementById('qManDiff').value = q.diff || 'Sedang';
+                    let cogField = document.getElementById('qManCog');
+                    if (cogField && q.cog) cogField.value = q.cog;
+                    if (document.getElementById('qManKey')) document.getElementById('qManKey').value = q.key || '';
+                    if (document.getElementById('qManExp')) document.getElementById('qManExp').value = q.explanation || '';
+                    if (titleEl) titleEl.innerText = 'Edit Butir Soal';
+                }
+            } else if (titleEl) {
+                titleEl.innerText = 'Tambah Soal Manual';
+            }
             let modal = document.getElementById('modalQuestionManual');
             if(modal) modal.classList.remove('hidden');
         }
         
         function saveQuestionManual(e) {
             e.preventDefault();
+            let elId = document.getElementById('qManId');
+            let id = (elId && elId.value) ? elId.value : '';
             let code = document.getElementById('qManCode').value.trim();
             let text = document.getElementById('qManText').value.trim();
             let type = document.getElementById('qManType').value;
             let diff = document.getElementById('qManDiff').value;
-            let cog = diff === 'Sulit' ? 'C4' : (diff === 'Mudah' ? 'C1' : 'C2');
+            let cogEl = document.getElementById('qManCog');
+            let cog = (cogEl && cogEl.value) ? cogEl.value : (diff === 'Sulit' ? 'C4' : (diff === 'Mudah' ? 'C1' : 'C2'));
+            let key = (document.getElementById('qManKey')?.value || '').trim();
+            let explanation = (document.getElementById('qManExp')?.value || '').trim();
             
-            allQuestions.push({ id: genId('Q'), periodId: activePeriodId, code, text, type, cog, diff,
-                key: (document.getElementById('qManKey')?.value || '').trim(), explanation: (document.getElementById('qManExp')?.value || '').trim() });
+            let idx = id ? allQuestions.findIndex(q => q.id === id) : -1;
+            if (idx >= 0) {
+                Object.assign(allQuestions[idx], { code, text, type, cog, diff, key, explanation });
+            } else {
+                allQuestions.push({ id: genId('Q'), periodId: activePeriodId, code, text, type, cog, diff, key, explanation });
+            }
             saveAllData();
             loadActiveContextData();
             renderBankSoal();
+            if (typeof renderPaket === 'function') renderPaket();
+            if (elId) elId.value = '';
             document.getElementById('modalQuestionManual').classList.add('hidden');
-            showModal("Sukses", "Soal berhasil ditambahkan ke Bank Soal.", "✅");
+            showModal("Sukses", idx >= 0 ? "Butir soal berhasil diperbarui." : "Soal berhasil ditambahkan ke Bank Soal.", "✅");
         }
 
         function deleteQuestion(id) {
@@ -208,6 +244,21 @@
                 loadActiveContextData();
                 renderBankSoal();
                 if (typeof renderPaket === 'function') renderPaket();
+            });
+        }
+
+        function clearAllQuestions() {
+            if (!questionList.length) {
+                showModal("Informasi", "Bank Soal sudah kosong.", "ℹ️");
+                return;
+            }
+            showConfirm(`Kosongkan seluruh ${questionList.length} butir soal pada periode ini? Paket asesmen yang memuat soal-soal tersebut akan ikut disesuaikan/dihapus.`, () => {
+                questionList.map(q => q.id).forEach(id => Integrity.cascadeQuestion(id));
+                saveAllData();
+                loadActiveContextData();
+                renderBankSoal();
+                if (typeof renderPaket === 'function') renderPaket();
+                showModal("Sukses", "Seluruh butir Bank Soal telah dikosongkan.", "✅");
             });
         }
 

@@ -120,8 +120,6 @@
                     friendlyTitle = 'Modul Ajar Belum Dibuat';
                 } else if (/kisi-kisi|soal/i.test(m)) {
                     friendlyTitle = 'Data Soal Belum Tersedia';
-                } else if (/minimal.*1 kelas/i.test(m)) {
-                    friendlyTitle = 'Kelas Terakhir Tidak Dapat Dihapus';
                 } else if (/pilih minimal satu/i.test(m)) {
                     friendlyTitle = 'Belum Ada Butir yang Dicentang';
                 } else if (/topik/i.test(m)) {

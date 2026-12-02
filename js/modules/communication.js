@@ -38,7 +38,8 @@
                                 <td class="p-3 text-xs">${esc(g.relation)}</td>
                                 <td class="p-3 text-xs font-mono">${esc(g.phone || '-')}</td>
                                 <td class="p-3 text-center">${statusBadge}</td>
-                                <td class="p-3 text-center">
+                                <td class="p-3 text-center whitespace-nowrap">
+                                    <button onclick="openModalGuardian(null, '${g.id}')" class="text-blue-600 font-bold text-xs bg-blue-50 px-2.5 py-1 rounded-lg mr-1">Edit</button>
                                     <button onclick="deleteGuardian('${g.id}')" class="text-red-600 font-bold text-xs bg-red-50 px-2.5 py-1 rounded-lg">Hapus</button>
                                 </td>
                             </tr>`;
@@ -49,35 +50,64 @@
             tbody.innerHTML = html || `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Tidak ada data wali yang cocok.</td></tr>`;
         }
 
-        function openModalGuardian(prefillStudentId = null) {
+        function openModalGuardian(prefillStudentId = null, editId = null) {
+            if (!students.length) {
+                showModal("Peringatan", "Belum ada peserta didik di kelas ini.", "⚠️");
+                return;
+            }
             let form = document.getElementById('formGuardian');
             if(form) form.reset();
+            let elId = document.getElementById('grdId');
+            if (elId) elId.value = '';
             let sel = document.getElementById('grdStudentId');
             if(sel) {
                 sel.innerHTML = students.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
                 if (prefillStudentId) sel.value = prefillStudentId;
+            }
+            let titleEl = document.getElementById('modalGuardianTitle');
+            if (editId && typeof editId === 'string') {
+                let g = allGuardians.find(x => x.id === editId);
+                if (g) {
+                    if (elId) elId.value = g.id;
+                    if (sel) sel.value = g.studentId;
+                    document.getElementById('grdName').value = g.name || '';
+                    document.getElementById('grdRelation').value = g.relation || 'Wali';
+                    document.getElementById('grdPhone').value = g.phone || '';
+                    document.getElementById('grdPrimary').checked = !!g.isPrimary;
+                    if (titleEl) titleEl.innerText = 'Edit Data Orang Tua / Wali';
+                }
+            } else if (titleEl) {
+                titleEl.innerText = 'Tambah Data Orang Tua / Wali';
             }
             document.getElementById('modalGuardian').classList.remove('hidden');
         }
 
         function saveGuardian(e) {
             e.preventDefault();
+            let elId = document.getElementById('grdId');
+            let id = (elId && elId.value) ? elId.value : '';
             let studentId = document.getElementById('grdStudentId').value;
             let name = document.getElementById('grdName').value.trim();
             let relation = document.getElementById('grdRelation').value;
             let phone = document.getElementById('grdPhone').value.trim();
             let isPrimary = document.getElementById('grdPrimary').checked;
 
-            allGuardians.push({
-                id: genId('GRD'),
-                periodId: activePeriodId,
-                studentId, name, relation, phone, isPrimary
-            });
+            let idx = id ? allGuardians.findIndex(g => g.id === id) : -1;
+            if (idx >= 0) {
+                Object.assign(allGuardians[idx], { studentId, name, relation, phone, isPrimary });
+            } else {
+                allGuardians.push({
+                    id: genId('GRD'),
+                    periodId: activePeriodId,
+                    studentId, name, relation, phone, isPrimary
+                });
+            }
+            if (elId) elId.value = '';
             saveAllData();
             loadActiveContextData();
             renderGuardians();
             document.getElementById('modalGuardian').classList.add('hidden');
-            showModal("Sukses", `Data wali untuk ${name} berhasil disimpan.`, "✅");
+            showModal("Sukses", idx >= 0 ? `Data wali "${name}" berhasil diperbarui.` : `Data wali untuk ${name} berhasil disimpan.`, "✅");
         }
 
         function deleteGuardian(id) {
@@ -86,6 +116,24 @@
                 saveAllData();
                 loadActiveContextData();
                 renderGuardians();
+                renderCommunications();
+            });
+        }
+
+        function clearAllGuardians() {
+            let stIds = new Set(students.map(s => s.id));
+            let clsGuards = guardians.filter(g => stIds.has(g.studentId));
+            if (!clsGuards.length) {
+                showModal("Informasi", "Data wali pada kelas ini sudah kosong.", "ℹ️");
+                return;
+            }
+            showConfirm(`Kosongkan seluruh ${clsGuards.length} kontak wali peserta didik beserta catatan komunikasi terkait di kelas ini?`, () => {
+                clsGuards.map(g => g.id).forEach(id => Integrity.cascadeGuardian(id));
+                saveAllData();
+                loadActiveContextData();
+                renderGuardians();
+                renderCommunications();
+                showModal("Sukses", "Seluruh data wali pada kelas ini telah dikosongkan.", "✅");
             });
         }
 
@@ -110,8 +158,9 @@
                     <td class="p-3 text-xs text-slate-600">${esc(gdName)}</td>
                     <td class="p-3 text-xs"><b>${esc(c.type)}</b>: ${esc(c.topic)}</td>
                     <td class="p-3 text-xs line-clamp-2">${esc(c.followUp || '-')}</td>
-                    <td class="p-3 text-center"><span class="px-2 py-1 rounded-lg text-[10px] font-bold ${bgStat}">${c.status}</span></td>
-                    <td class="p-3 text-center">
+                    <td class="p-3 text-center"><span class="px-2 py-1 rounded-lg text-[10px] font-bold ${bgStat}">${esc(c.status)}</span></td>
+                    <td class="p-3 text-center whitespace-nowrap">
+                        <button onclick="openModalCommunication('${c.id}')" class="text-blue-600 font-bold text-xs bg-blue-50 px-2 py-1 rounded-lg mr-1">Edit</button>
                         <button onclick="deleteCommunication('${c.id}')" class="text-red-600 font-bold text-xs bg-red-50 px-2 py-1 rounded-lg">Hapus</button>
                     </td>
                 </tr>`;
@@ -125,9 +174,15 @@
             sel.innerHTML = stGuards.length ? stGuards.map(g => `<option value="${g.id}">${esc(g.name)} (${esc(g.relation)})</option>`).join('') : '<option value="">(Tidak ada data wali)</option>';
         }
 
-        function openModalCommunication() {
+        function openModalCommunication(id = null) {
+            if (!students.length) {
+                showModal("Peringatan", "Belum ada peserta didik di kelas ini.", "⚠️");
+                return;
+            }
             let form = document.getElementById('formCommunication');
             if(form) form.reset();
+            let elId = document.getElementById('comId');
+            if (elId) elId.value = '';
             
             let selSt = document.getElementById('comStudentId');
             if(selSt) {
@@ -137,12 +192,33 @@
             
             let d = document.getElementById('comDate');
             if(d) d.value = new Date().toISOString().split('T')[0];
+
+            let titleEl = document.getElementById('modalCommunicationTitle');
+            if (id && typeof id === 'string') {
+                let c = allCommunications.find(x => x.id === id);
+                if (c) {
+                    if (elId) elId.value = c.id;
+                    if (selSt) { selSt.value = c.studentId; updateCommGuardianOptions(c.studentId); }
+                    document.getElementById('comGuardianId').value = c.guardianId || '';
+                    if (d) d.value = c.date || '';
+                    document.getElementById('comType').value = c.type || 'WhatsApp / Pesan';
+                    document.getElementById('comTopic').value = c.topic || 'Akademik / Nilai';
+                    document.getElementById('comSummary').value = c.summary || '';
+                    document.getElementById('comFollowUp').value = c.followUp || '';
+                    document.getElementById('comStatus').value = c.status || 'Selesai';
+                    if (titleEl) titleEl.innerText = 'Edit Catatan Komunikasi';
+                }
+            } else if (titleEl) {
+                titleEl.innerText = 'Catat Riwayat Komunikasi';
+            }
             
             document.getElementById('modalCommunication').classList.remove('hidden');
         }
 
         function saveCommunication(e) {
             e.preventDefault();
+            let elId = document.getElementById('comId');
+            let id = (elId && elId.value) ? elId.value : '';
             let studentId = document.getElementById('comStudentId').value;
             let guardianId = document.getElementById('comGuardianId').value;
             
@@ -151,10 +227,7 @@
                 return;
             }
 
-            allCommunications.push({
-                id: genId('COM'),
-                periodId: activePeriodId,
-                classId: activeClassId,
+            let payload = {
                 studentId, guardianId,
                 date: document.getElementById('comDate').value,
                 type: document.getElementById('comType').value,
@@ -162,13 +235,26 @@
                 summary: document.getElementById('comSummary').value.trim(),
                 followUp: document.getElementById('comFollowUp').value.trim(),
                 status: document.getElementById('comStatus').value
-            });
+            };
 
+            let idx = id ? allCommunications.findIndex(c => c.id === id) : -1;
+            if (idx >= 0) {
+                Object.assign(allCommunications[idx], payload);
+            } else {
+                allCommunications.push({
+                    id: genId('COM'),
+                    periodId: activePeriodId,
+                    classId: activeClassId,
+                    ...payload
+                });
+            }
+
+            if (elId) elId.value = '';
             saveAllData();
             loadActiveContextData();
             renderCommunications();
             document.getElementById('modalCommunication').classList.add('hidden');
-            showModal("Sukses", "Catatan komunikasi wali berhasil disimpan.", "✅");
+            showModal("Sukses", idx >= 0 ? "Catatan komunikasi berhasil diperbarui." : "Catatan komunikasi wali berhasil disimpan.", "✅");
         }
 
         function deleteCommunication(id) {
@@ -177,6 +263,39 @@
                 saveAllData();
                 loadActiveContextData();
                 renderCommunications();
+            });
+        }
+
+        function clearAllCommunications() {
+            if (!communications.length) {
+                showModal("Informasi", "Riwayat komunikasi pada kelas ini sudah kosong.", "ℹ️");
+                return;
+            }
+            let ids = new Set(communications.map(c => c.id));
+            showConfirm(`Kosongkan seluruh ${communications.length} catatan komunikasi wali pada kelas ini?`, () => {
+                allCommunications = allCommunications.filter(c => !ids.has(c.id));
+                saveAllData();
+                loadActiveContextData();
+                renderCommunications();
+                showModal("Sukses", "Seluruh catatan komunikasi pada kelas ini telah dikosongkan.", "✅");
+            });
+        }
+
+        function deleteProgressNarrative() {
+            let stId = document.getElementById('progStudentSelect')?.value;
+            if (!stId) return;
+            let exists = allRaporDescriptions.some(d => d.studentId === stId && d.periodId === activePeriodId);
+            if (!exists) {
+                let narEl = document.getElementById('prNarrative');
+                if (narEl) narEl.value = '';
+                showModal("Informasi", "Catatan perkembangan siswa ini sudah kosong.", "ℹ️");
+                return;
+            }
+            showConfirm("Hapus catatan perkembangan (sekaligus narasi rapor) untuk siswa ini?", () => {
+                allRaporDescriptions = allRaporDescriptions.filter(d => !(d.studentId === stId && d.periodId === activePeriodId));
+                saveAllData();
+                loadActiveContextData();
+                renderStudentProgress(stId);
             });
         }
 

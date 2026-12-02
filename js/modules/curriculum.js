@@ -223,3 +223,26 @@
                 renderGeneratorTab();
             });
         }
+
+        function clearAllCurriculum() {
+            if (!cpList.length && !tpList.length) {
+                showModal("Informasi", "Data kurikulum sudah kosong.", "ℹ️");
+                return;
+            }
+            showConfirm(`Kosongkan seluruh ${cpList.length} Analisis CP dan ${tpList.length} TP pada periode ini? Kaitan TP pada asesmen, tugas, dan modul ajar akan dilepas (datanya tetap aman).`, () => {
+                cpList.map(c => c.cpId).forEach(id => Integrity.cascadeCp(id));
+                const orphanTps = new Set(allTP.filter(t => t.periodId === activePeriodId).map(t => t.tpId));
+                if (orphanTps.size) {
+                    allAssessments.forEach(a => { if (orphanTps.has(a.tpId)) a.tpId = null; });
+                    allAssignments.forEach(a => { if (orphanTps.has(a.tpId)) a.tpId = null; });
+                    allMaterials.forEach(m => { if (orphanTps.has(m.tpId)) m.tpId = null; });
+                    allTP = allTP.filter(t => t.periodId !== activePeriodId);
+                }
+                allCP = allCP.filter(c => c.periodId !== activePeriodId);
+                saveAllData();
+                loadActiveContextData();
+                renderCurriculum();
+                renderGeneratorTab();
+                showModal("Sukses", "Seluruh data kurikulum telah dikosongkan.", "✅");
+            });
+        }

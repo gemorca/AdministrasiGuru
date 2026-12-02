@@ -79,7 +79,8 @@ const Integrity = (() => {
             { label: 'surat', n: allDocuments.filter(d => d.classId === classId || stu.has(d.studentId)).length },
             { label: 'tindak lanjut', n: allFollowUps.filter(f => f.classId === classId || stu.has(f.studentId)).length },
             { label: 'modul ajar tersimpan', n: allMaterials.filter(m => m.classId === classId).length },
-            { label: 'paket asesmen', n: allAssessmentPkgs.filter(p => p.classId === classId).length }
+            { label: 'paket asesmen', n: allAssessmentPkgs.filter(p => p.classId === classId).length },
+            { label: 'jadwal mengajar', n: allSchedules.filter(s => s.classId === classId).length }
         ];
     }
     function cascadeClass(classId) {

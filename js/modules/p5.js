@@ -39,12 +39,66 @@
                     </td>
                     <td class="p-3 text-xs font-bold text-emerald-700"><span class="bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-100">${esc(p.dimension)}</span></td>
                     <td class="p-3 text-xs text-slate-600 line-clamp-2">${esc(p.description || '-')}</td>
-                    <td class="p-3 text-center flex gap-1 justify-center">
+                    <td class="p-3 text-center flex gap-1 justify-center flex-wrap">
                         <button data-ai onclick="generateModulP5AI('${p.id}')" id="btnGenP5Modul_${p.id}" class="text-white font-bold text-[10px] bg-indigo-600 border border-indigo-700 px-2.5 py-1.5 rounded-lg hover:bg-indigo-700 transition shadow-sm">Modul AI</button>
+                        <button onclick="openModalP5Manual('${p.id}')" class="text-blue-700 font-bold text-[10px] bg-blue-50 border border-blue-100 px-2.5 py-1.5 rounded-lg hover:bg-blue-100 transition shadow-sm">Edit</button>
                         <button onclick="deleteP5('${p.id}')" class="text-red-600 font-bold text-[10px] bg-red-50 border border-red-100 px-2.5 py-1.5 rounded-lg hover:bg-red-100 transition shadow-sm">Hapus</button>
                     </td>
                 </tr>
-            `).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Belum ada Proyek Profil Lulusan yang digenerate. Klik 'Generate Proyek AI'.</td></tr>`;
+            `).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Belum ada Proyek Profil Lulusan. Klik '+ Tambah Proyek' atau 'Generate Proyek AI'.</td></tr>`;
+        }
+
+        function openModalP5Manual(id = null) {
+            let form = document.getElementById('formP5Manual');
+            if (form) form.reset();
+            let elId = document.getElementById('p5ManId');
+            if (elId) elId.value = '';
+            let titleEl = document.getElementById('modalP5ManualTitle');
+            if (id && typeof id === 'string') {
+                let p = allP5Projects.find(x => x.id === id);
+                if (p) {
+                    if (elId) elId.value = p.id;
+                    document.getElementById('p5ManTheme').value = p.theme || 'Kearifan Lokal';
+                    document.getElementById('p5ManTopic').value = p.topic || '';
+                    document.getElementById('p5ManTitle').value = p.title || '';
+                    document.getElementById('p5ManDim').value = p.dimension || 'Kreativitas & Inovasi';
+                    document.getElementById('p5ManScale').value = p.scale || 'Proyek Kelas (Sederhana)';
+                    document.getElementById('p5ManDesc').value = p.description || '';
+                    document.getElementById('p5ManProduct').value = p.product || '';
+                    if (titleEl) titleEl.innerText = 'Edit Proyek Profil (P5)';
+                }
+            } else if (titleEl) {
+                titleEl.innerText = 'Tambah Proyek Profil (P5)';
+            }
+            document.getElementById('modalP5Manual')?.classList.remove('hidden');
+        }
+
+        function saveP5Manual(e) {
+            e.preventDefault();
+            let id = document.getElementById('p5ManId').value;
+            let theme = document.getElementById('p5ManTheme').value;
+            let topic = document.getElementById('p5ManTopic').value.trim();
+            let title = document.getElementById('p5ManTitle').value.trim();
+            let dimension = document.getElementById('p5ManDim').value;
+            let scale = document.getElementById('p5ManScale').value;
+            let description = document.getElementById('p5ManDesc').value.trim();
+            let product = document.getElementById('p5ManProduct').value.trim();
+
+            let idx = id ? allP5Projects.findIndex(p => p.id === id) : -1;
+            if (idx >= 0) {
+                Object.assign(allP5Projects[idx], { theme, topic, title, dimension, scale, description, product });
+            } else {
+                allP5Projects.push({
+                    id: genId('PROYEK'), periodId: activePeriodId, theme, topic, title, description,
+                    dimension, scale, phase: settings.fase || 'D',
+                    goals: [], stages: [], product, subElements: []
+                });
+            }
+            saveAllData();
+            loadActiveContextData();
+            renderP5();
+            document.getElementById('modalP5Manual')?.classList.add('hidden');
+            showModal("Sukses", idx >= 0 ? "Data proyek P5 berhasil diperbarui." : "Proyek P5 berhasil ditambahkan.", "✅");
         }
 
         function openModalProyekAI() {
@@ -102,6 +156,21 @@
                 loadActiveContextData();
                 renderP5();
                 document.getElementById('p5ModuleContainer').classList.add('hidden');
+            });
+        }
+
+        function clearAllP5() {
+            if (!p5List.length) {
+                showModal("Informasi", "Daftar proyek P5 sudah kosong.", "ℹ️");
+                return;
+            }
+            showConfirm(`Kosongkan seluruh ${p5List.length} Proyek Profil Lulusan (P5) pada periode ini?`, () => {
+                allP5Projects = allP5Projects.filter(p => p.periodId !== activePeriodId);
+                saveAllData();
+                loadActiveContextData();
+                renderP5();
+                document.getElementById('p5ModuleContainer')?.classList.add('hidden');
+                showModal("Sukses", "Seluruh proyek P5 telah dikosongkan.", "✅");
             });
         }
         

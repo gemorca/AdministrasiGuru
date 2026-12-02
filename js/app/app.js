@@ -5,6 +5,7 @@
             Store.migrate();
             settings = { ...DEFAULT_SETTINGS, ...Store.read('g_set', {}) };
             settings.ai = { ...DEFAULT_SETTINGS.ai, ...(settings.ai || {}) };
+            const hasSavedPeriods = Store.has('g_per');
             periods = Store.read('g_per', []);
 
             if (periods.length === 0) {
@@ -23,8 +24,9 @@
 
             syncSchoolFieldsFromPeriod();
 
+            const hasSavedClasses = Store.has('g_cls');
             classes = Store.read('g_cls', []);
-            if (classes.length === 0) {
+            if (classes.length === 0 && !hasSavedClasses) {
                 if (!isCloud) {
                     classes.push({ classId: 'CLS-VII1', periodId: activePeriodId, className: 'VII.1', gradeLevel: 'VII', phase: 'D', status: 'active' });
                     classes.push({ classId: 'CLS-VII2', periodId: activePeriodId, className: 'VII.2', gradeLevel: 'VII', phase: 'D', status: 'active' });
@@ -37,10 +39,11 @@
 
             activeClassId = classes[0] ? classes[0].classId : null;
 
+            const hasSavedStudents = Store.has('g_stu');
             readAllCollectionsFromStore();
 
-            // Mode lokal memakai 2 siswa contoh bila kosong; mode cloud TIDAK membuat siswa contoh.
-            if (!isCloud && allStudents.length === 0 && activeClassId) {
+            // Mode lokal memakai 2 siswa contoh hanya saat pertama kali dijalankan (belum pernah disimpan).
+            if (!isCloud && !hasSavedStudents && allStudents.length === 0 && activeClassId) {
                 allStudents.push({ id: 'STU-1', periodId: activePeriodId, classId: activeClassId, nis: '1001', name: 'Ahmad Fauzan', gender: 'L', class: 'VII.1' });
                 allStudents.push({ id: 'STU-2', periodId: activePeriodId, classId: activeClassId, nis: '1002', name: 'Siti Aminah', gender: 'P', class: 'VII.1' });
                 Store.write('g_stu', allStudents);
@@ -123,31 +126,32 @@
         }
 
         function loadActiveContextData() {
-            students = allStudents.filter(s => s.periodId === activePeriodId && (!s.classId || s.classId === activeClassId));
-            meetings = allMeetings.filter(m => m.periodId === activePeriodId && (!m.classId || m.classId === activeClassId));
+            const matchCls = cId => activeClassId ? (!cId || cId === activeClassId) : !cId;
+            students = allStudents.filter(s => s.periodId === activePeriodId && matchCls(s.classId));
+            meetings = allMeetings.filter(m => m.periodId === activePeriodId && matchCls(m.classId));
             let mIds = meetings.map(m => m.id);
-            attendance = allAttendance.filter(a => a.periodId === activePeriodId && (mIds.includes(a.meetingId) || !a.meetingId));
-            assessments = allAssessments.filter(a => a.periodId === activePeriodId && (!a.classId || a.classId === activeClassId));
+            attendance = allAttendance.filter(a => a.periodId === activePeriodId && (mIds.includes(a.meetingId) || (!a.meetingId && !activeClassId)));
+            assessments = allAssessments.filter(a => a.periodId === activePeriodId && matchCls(a.classId));
             let aIds = assessments.map(a => a.id);
-            scores = allScores.filter(s => s.periodId === activePeriodId && (aIds.includes(s.assessmentId) || !s.assessmentId));
-            followUps = allFollowUps.filter(f => f.periodId === activePeriodId && (!f.classId || f.classId === activeClassId));
+            scores = allScores.filter(s => s.periodId === activePeriodId && (aIds.includes(s.assessmentId) || (!s.assessmentId && !activeClassId)));
+            followUps = allFollowUps.filter(f => f.periodId === activePeriodId && matchCls(f.classId));
 
             cpList = allCP.filter(c => c.periodId === activePeriodId);
             tpList = allTP.filter(t => t.periodId === activePeriodId);
             materialList = allMaterials.filter(m => m.periodId === activePeriodId);
             questionList = allQuestions.filter(q => q.periodId === activePeriodId);
             schedules = allSchedules.filter(s => s.periodId === activePeriodId);
-            journals = allJournals.filter(j => j.periodId === activePeriodId && (!j.classId || j.classId === activeClassId));
+            journals = allJournals.filter(j => j.periodId === activePeriodId && matchCls(j.classId));
             p5List = allP5Projects.filter(p => p.periodId === activePeriodId); // Tahap 18
-            assignments = allAssignments.filter(a => a.periodId === activePeriodId && (!a.classId || a.classId === activeClassId));
+            assignments = allAssignments.filter(a => a.periodId === activePeriodId && matchCls(a.classId));
             let assignIds = assignments.map(a => a.id);
             submissions = allSubmissions.filter(sub => assignIds.includes(sub.assignmentId));
             
             guardians = allGuardians.filter(g => g.periodId === activePeriodId);
-            communications = allCommunications.filter(c => c.periodId === activePeriodId && (!c.classId || c.classId === activeClassId));
-            docList = allDocuments.filter(d => d.periodId === activePeriodId && (!d.classId || d.classId === activeClassId)); // Tahap 20
+            communications = allCommunications.filter(c => c.periodId === activePeriodId && matchCls(c.classId));
+            docList = allDocuments.filter(d => d.periodId === activePeriodId && matchCls(d.classId)); // Tahap 20
             
-            dailyTests = allDailyTests.filter(d => d.periodId === activePeriodId && (!d.classId || d.classId === activeClassId));
+            dailyTests = allDailyTests.filter(d => d.periodId === activePeriodId && matchCls(d.classId));
             let dtIds = dailyTests.map(d => d.id);
             dailyScores = allDailyScores.filter(s => dtIds.includes(s.testId));
         }

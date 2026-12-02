@@ -8,9 +8,15 @@
             
             let total = filtered.length;
             let active = filtered.filter(a => a.status === 'Aktif').length;
+            let submittedCount = submissions.filter(s => s.status === 'Sudah' || s.status === 'Terlambat').length;
+            let needReviewCount = submissions.filter(s => (s.status === 'Sudah' || s.status === 'Terlambat') && (s.score === null || s.score === undefined || s.score === '')).length;
             
             document.getElementById('asgTotal').innerText = total;
             document.getElementById('asgActive').innerText = active;
+            let elSubm = document.getElementById('asgSubmitted');
+            if (elSubm) elSubm.innerText = submittedCount;
+            let elRev = document.getElementById('asgNeedReview');
+            if (elRev) elRev.innerText = needReviewCount;
             
             if (!tbody) return;
             tbody.innerHTML = filtered.length ? filtered.map(a => {
@@ -33,8 +39,9 @@
                     <td class="p-3 text-center"><span class="px-2 py-1 rounded-lg text-xs font-bold ${bgStat}">${a.status}</span></td>
                     <td class="p-3 text-center text-xs font-bold text-emerald-600">${subCount} / ${students.length}</td>
                     <td class="p-3 text-center">
-                        <div class="flex justify-center gap-1">
+                        <div class="flex justify-center gap-1 flex-wrap">
                             <button onclick="openSubmissions('${a.id}')" class="text-blue-600 font-bold text-xs bg-blue-50 px-2.5 py-1.5 rounded-lg hover:bg-blue-100 shadow-sm transition">📝 Lihat/Nilai</button>
+                            <button onclick="openModalAssignment('${a.id}')" class="text-slate-700 font-bold text-xs bg-slate-100 px-2.5 py-1.5 rounded-lg hover:bg-slate-200 shadow-sm transition">Edit</button>
                             <button onclick="deleteAssignment('${a.id}')" class="text-red-600 font-bold text-xs bg-red-50 px-2.5 py-1.5 rounded-lg hover:bg-red-100 shadow-sm transition">Hapus</button>
                         </div>
                     </td>
@@ -43,11 +50,31 @@
             }).join('') : `<tr><td colspan="7" class="text-center py-8 text-slate-400 italic">Belum ada tugas atau LKPD. Klik 'Buat Tugas Baru'.</td></tr>`;
         }
 
-        function openModalAssignment() {
+        function openModalAssignment(id = null) {
             let form = document.getElementById('formAssignment');
             if(form) form.reset();
+            let elId = document.getElementById('asgId');
+            if (elId) elId.value = '';
             let sel = document.getElementById('asgTpSelect');
-            if(sel) sel.innerHTML = tpList.map(t => `<option value="${t.tpId}">${esc(t.code)} - ${esc(t.description.substring(0,50))}...</option>`).join('');
+            if(sel) sel.innerHTML = `<option value="">(Tanpa kaitan TP)</option>` + tpList.map(t => `<option value="${t.tpId}">${esc(t.code)} - ${esc(t.description.substring(0,50))}...</option>`).join('');
+            let titleEl = document.getElementById('modalAssignmentTitle');
+            if (id && typeof id === 'string') {
+                let a = allAssignments.find(x => x.id === id);
+                if (a) {
+                    if (elId) elId.value = a.id;
+                    document.getElementById('asgTitle').value = a.title || '';
+                    document.getElementById('asgType').value = a.type || 'Tugas';
+                    if (sel) sel.value = a.tpId || '';
+                    document.getElementById('asgInstructions').value = a.instructions || '';
+                    document.getElementById('asgRubric').value = a.rubric || '';
+                    document.getElementById('asgDeadline').value = a.deadline || '';
+                    document.getElementById('asgStatus').value = a.status || 'Aktif';
+                    if (titleEl) titleEl.innerText = 'Edit Tugas / LKPD';
+                }
+            } else {
+                if (sel && tpList.length) sel.value = tpList[0].tpId;
+                if (titleEl) titleEl.innerText = 'Tambah Tugas / LKPD Baru';
+            }
             
             document.getElementById('modalAssignment').classList.remove('hidden');
         }
@@ -77,27 +104,35 @@
 
         function saveAssignment(e) {
             e.preventDefault();
+            let elId = document.getElementById('asgId');
+            let id = (elId && elId.value) ? elId.value : '';
             let title = document.getElementById('asgTitle').value.trim();
             let type = document.getElementById('asgType').value;
-            let tpId = document.getElementById('asgTpSelect').value;
+            let tpId = document.getElementById('asgTpSelect').value || null;
             let instructions = document.getElementById('asgInstructions').value.trim();
             let rubric = document.getElementById('asgRubric').value.trim();
             let deadline = document.getElementById('asgDeadline').value;
             let status = document.getElementById('asgStatus').value;
 
-            allAssignments.push({
-                id: genId('ASG'),
-                periodId: activePeriodId,
-                classId: activeClassId,
-                tpId, title, type, instructions, rubric, deadline, status,
-                createdAt: new Date().toISOString()
-            });
+            let idx = id ? allAssignments.findIndex(a => a.id === id) : -1;
+            if (idx >= 0) {
+                Object.assign(allAssignments[idx], { tpId, title, type, instructions, rubric, deadline, status });
+            } else {
+                allAssignments.push({
+                    id: genId('ASG'),
+                    periodId: activePeriodId,
+                    classId: activeClassId,
+                    tpId, title, type, instructions, rubric, deadline, status,
+                    createdAt: new Date().toISOString()
+                });
+            }
 
+            if (elId) elId.value = '';
             saveAllData();
             loadActiveContextData();
             renderAssignments();
             document.getElementById('modalAssignment').classList.add('hidden');
-            showModal("Sukses", `Tugas "${title}" beserta rubriknya berhasil disimpan.`, "✅");
+            showModal("Sukses", idx >= 0 ? `Tugas "${title}" berhasil diperbarui.` : `Tugas "${title}" beserta rubriknya berhasil disimpan.`, "✅");
         }
 
         function deleteAssignment(id) {
@@ -107,6 +142,37 @@
                 saveAllData();
                 loadActiveContextData();
                 renderAssignments();
+                if (typeof renderPortfolio === 'function') renderPortfolio();
+            });
+        }
+
+        function clearAllAssignments() {
+            if (!assignments.length) {
+                showModal("Informasi", "Daftar tugas di kelas ini sudah kosong.", "ℹ️");
+                return;
+            }
+            let ids = new Set(assignments.map(a => a.id));
+            showConfirm(`Kosongkan seluruh ${assignments.length} tugas beserta seluruh data pengumpulan dan penilaiannya pada kelas ini?`, () => {
+                allAssignments = allAssignments.filter(a => !ids.has(a.id));
+                allSubmissions = allSubmissions.filter(s => !ids.has(s.assignmentId));
+                saveAllData();
+                loadActiveContextData();
+                renderAssignments();
+                if (typeof renderPortfolio === 'function') renderPortfolio();
+                showModal("Sukses", "Seluruh tugas dan pengumpulan di kelas ini telah dikosongkan.", "✅");
+            });
+        }
+
+        function clearSubmissionsForAssignment() {
+            let asgId = document.getElementById('currentSubmAsgId')?.value;
+            if (!asgId) return;
+            showConfirm("Kosongkan seluruh status kumpul, nilai, dan feedback pada tugas ini?", () => {
+                allSubmissions = allSubmissions.filter(s => s.assignmentId !== asgId);
+                saveAllData();
+                loadActiveContextData();
+                openSubmissions(asgId);
+                renderAssignments();
+                if (typeof renderPortfolio === 'function') renderPortfolio();
             });
         }
         

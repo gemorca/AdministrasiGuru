@@ -46,31 +46,73 @@
                     <td class="p-3 text-center">${dt.qCount} Butir</td>
                     <td class="p-3 text-center font-bold text-blue-700">${avg}</td>
                     <td class="p-3 text-center"><span class="px-2 py-1 rounded-lg text-[10px] font-bold ${passPct >= 50 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${passPct}% Tuntas</span></td>
-                    <td class="p-3 text-center flex justify-center gap-1">
+                    <td class="p-3 text-center flex justify-center gap-1 flex-wrap">
                         <button onclick="openDailyTestDetail('${dt.id}')" class="text-white font-bold text-[10px] bg-blue-600 px-3 py-1.5 rounded-lg shadow-sm hover:bg-blue-700 transition">Input / Lihat Analisis</button>
-                        <button onclick="deleteDailyTest('${dt.id}')" class="text-red-600 font-bold text-[10px] bg-red-50 border border-red-100 px-3 py-1.5 rounded-lg hover:bg-red-100 transition">Hapus</button>
+                        <button onclick="openModalDailyTest('${dt.id}')" class="text-slate-700 font-bold text-[10px] bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-lg hover:bg-slate-200 transition">Edit</button>
+                        <button onclick="deleteDailyTest('${dt.id}')" class="text-red-600 font-bold text-[10px] bg-red-50 border border-red-100 px-2.5 py-1.5 rounded-lg hover:bg-red-100 transition">Hapus</button>
                     </td>
                 </tr>`;
             }).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Belum ada Analisis Ulangan Harian. Klik 'Buat Analisis Baru'.</td></tr>`;
         }
 
-        function openModalDailyTest() {
+        function openModalDailyTest(id = null) {
             document.getElementById('formDailyTest').reset();
+            let elId = document.getElementById('dtId');
+            if (elId) elId.value = '';
+            let titleEl = document.getElementById('modalDailyTestTitle');
             document.getElementById('dtDate').value = new Date().toISOString().split('T')[0];
+            if (id && typeof id === 'string') {
+                let dt = allDailyTests.find(d => d.id === id);
+                if (dt) {
+                    if (elId) elId.value = dt.id;
+                    document.getElementById('dtTopic').value = dt.topic || '';
+                    document.getElementById('dtDate').value = dt.date || '';
+                    document.getElementById('dtQCount').value = dt.qCount || 10;
+                    document.getElementById('dtType').value = dt.type || 'PG';
+                    if (titleEl) titleEl.innerText = 'Edit Analisis Ulangan Harian';
+                }
+            } else if (titleEl) {
+                titleEl.innerText = 'Buat Analisis Ulangan Harian';
+            }
             document.getElementById('modalDailyTest').classList.remove('hidden');
         }
 
         function saveDailyTest(e) {
             e.preventDefault();
+            let elId = document.getElementById('dtId');
+            let id = (elId && elId.value) ? elId.value : '';
             let topic = document.getElementById('dtTopic').value.trim();
             let date = document.getElementById('dtDate').value;
             let qCount = parseInt(document.getElementById('dtQCount').value);
             let type = document.getElementById('dtType').value;
+
+            let idx = id ? allDailyTests.findIndex(d => d.id === id) : -1;
+            if (idx >= 0) {
+                let cur = allDailyTests[idx];
+                let isNum = ['PGK', 'IS', 'MJD', 'UR'].includes(type);
+                let fillDef = isNum ? '1' : '';
+                let oldMk = Array.isArray(cur.masterKey) ? cur.masterKey : [];
+                let nextMk = Array.from({ length: qCount }, (_, i) => oldMk[i] !== undefined ? oldMk[i] : fillDef);
+                Object.assign(cur, { topic, date, qCount, type, masterKey: nextMk });
+                allDailyScores.forEach(s => {
+                    if (s.testId === id) {
+                        let oldAns = Array.isArray(s.answers) ? s.answers : [];
+                        s.answers = Array.from({ length: qCount }, (_, i) => oldAns[i] !== undefined ? oldAns[i] : '');
+                    }
+                });
+                if (elId) elId.value = '';
+                saveAllData();
+                loadActiveContextData();
+                renderDailyTestList();
+                document.getElementById('modalDailyTest').classList.add('hidden');
+                showModal("Sukses", "Analisis Ulangan Harian berhasil diperbarui.", "✅");
+                return;
+            }
             
             let newId = genId('DT');
             let defMaster = Array(qCount).fill('');
             if(['PGK', 'IS', 'MJD', 'UR'].includes(type)) {
-                defMaster = Array(qCount).fill('1'); // Default skor maksimal 1
+                defMaster = Array(qCount).fill('1');
             }
 
             allDailyTests.push({ id: newId, periodId: activePeriodId, classId: activeClassId, topic, date, qCount, type, masterKey: defMaster });
@@ -97,6 +139,35 @@
                 saveAllData();
                 loadActiveContextData();
                 renderDailyTestList();
+            });
+        }
+
+        function clearAllDailyTests() {
+            if (!dailyTests.length) {
+                showModal("Informasi", "Daftar analisis ulangan harian di kelas ini sudah kosong.", "ℹ️");
+                return;
+            }
+            let ids = new Set(dailyTests.map(d => d.id));
+            showConfirm(`Kosongkan seluruh ${dailyTests.length} analisis ulangan harian beserta jawaban/skor siswa di kelas ini?`, () => {
+                allDailyTests = allDailyTests.filter(d => !ids.has(d.id));
+                allDailyScores = allDailyScores.filter(s => !ids.has(s.testId));
+                saveAllData();
+                loadActiveContextData();
+                renderDailyTestList();
+                showModal("Sukses", "Seluruh analisis ulangan harian di kelas ini telah dikosongkan.", "✅");
+            });
+        }
+
+        function clearDailyTestAnswers(testId) {
+            let dt = allDailyTests.find(d => d.id === testId);
+            if (!dt) return;
+            showConfirm("Kosongkan semua isian jawaban / skor siswa pada ulangan ini?", () => {
+                allDailyScores.forEach(s => {
+                    if (s.testId === testId) s.answers = Array(dt.qCount).fill('');
+                });
+                saveAllData();
+                loadActiveContextData();
+                openDailyTestDetail(testId);
             });
         }
 
@@ -140,8 +211,9 @@
                         <h4 class="font-bold text-lg text-slate-800">Analisis Butir Soal: ${esc(dt.topic)}</h4>
                         <p class="text-xs text-slate-500">Tanggal: ${dt.date} | Jumlah Soal: ${dt.qCount}</p>
                     </div>
-                    <div class="flex gap-2">
+                    <div class="flex gap-2 flex-wrap">
                         <button onclick="renderDailyTestList()" class="bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-200 transition">Kembali</button>
+                        <button onclick="clearDailyTestAnswers('${dt.id}')" class="bg-red-50 text-red-600 border border-red-200 px-3 py-2 rounded-xl text-xs font-bold hover:bg-red-100 transition">Kosongkan Jawaban</button>
                         <button onclick="printReport('view-daily-analysis', 'ANALISIS BUTIR SOAL ULANGAN HARIAN')" class="bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow hover:bg-slate-700 transition">🖨️ Cetak Analisis</button>
                     </div>
                 </div>

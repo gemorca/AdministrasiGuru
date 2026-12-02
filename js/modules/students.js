@@ -9,9 +9,13 @@
         }
 
         function renderStudents() {
-            let q = document.getElementById('searchStudent').value.toLowerCase();
+            let q = (document.getElementById('searchStudent')?.value || '').toLowerCase();
+            let sortMode = document.getElementById('sortStudent')?.value || 'no';
             let tbody = document.getElementById('studentTableBody');
             let filtered = students.filter(s => s.name.toLowerCase().includes(q) || s.nis.includes(q));
+            if (sortMode === 'az') filtered.sort((a, b) => a.name.localeCompare(b.name, 'id'));
+            else if (sortMode === 'za') filtered.sort((a, b) => b.name.localeCompare(a.name, 'id'));
+            else if (sortMode === 'nis') filtered.sort((a, b) => String(a.nis).localeCompare(String(b.nis), 'id', { numeric: true }));
             if (!tbody) return;
             const hideAct = (typeof Cloud !== 'undefined' && !Cloud.isAdmin()) ? 'hidden' : '';
             tbody.innerHTML = filtered.length ? filtered.map((s, idx) => `
@@ -28,15 +32,22 @@
                         </div>
                     </td>
                 </tr>
-            `).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Belum ada peserta didik di kelas ini.</td></tr>`;
+            `).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">${activeClassId ? 'Belum ada peserta didik di kelas ini.' : 'Belum ada kelas aktif. Tambahkan kelas terlebih dahulu di menu Kelas & Rombel.'}</td></tr>`;
         }
 
         function openModalStudent(id = null) {
             if (!requireAdminStudentAction()) return;
+            if (!activeClassId && !id) {
+                showModal("Peringatan", "Belum ada kelas aktif. Buat kelas terlebih dahulu pada menu Kelas & Rombel.", "⚠️");
+                return;
+            }
             let form = document.getElementById('formStudent');
             if(form) form.reset();
             let elId = document.getElementById('stId');
             if(elId) elId.value = '';
+            let clsObj = classes.find(c => c.classId === activeClassId);
+            let elClass = document.getElementById('stClass');
+            if (elClass) elClass.value = clsObj ? clsObj.className : '';
             
             if (id && typeof id === 'string') {
                 let s = students.find(x => x.id === id);
@@ -62,16 +73,21 @@
             let name = document.getElementById('stName').value.trim();
             let gender = document.getElementById('stGender').value;
             let clsObj = classes.find(c => c.classId === activeClassId);
-            let clsName = clsObj ? clsObj.className : 'VII.1';
+            let clsInput = document.getElementById('stClass')?.value.trim();
+            let clsName = clsInput || (clsObj ? clsObj.className : '-');
 
             let existingIdx = allStudents.findIndex(s => s.id === id);
             if (existingIdx >= 0) {
                 allStudents[existingIdx].nis = nis;
                 allStudents[existingIdx].name = name;
                 allStudents[existingIdx].gender = gender;
-                allStudents[existingIdx].class = document.getElementById('stClass').value;
+                allStudents[existingIdx].class = clsName;
             } else {
-                let data = { id, periodId: activePeriodId, classId: activeClassId, nis, name, gender, class: clsName };
+                if (!activeClassId) {
+                    showModal("Peringatan", "Belum ada kelas aktif. Buat kelas terlebih dahulu.", "⚠️");
+                    return;
+                }
+                let data = { id, periodId: activePeriodId, classId: activeClassId, nis, name, gender, class: clsObj ? clsObj.className : clsName };
                 allStudents.push(data);
             }
             
@@ -89,6 +105,21 @@
                 saveAllData();
                 loadActiveContextData();
                 renderStudents();
+            });
+        }
+
+        function clearAllStudents() {
+            if (!requireAdminStudentAction()) return;
+            if (!students.length) {
+                showModal("Informasi", "Daftar peserta didik di kelas ini sudah kosong.", "ℹ️");
+                return;
+            }
+            showConfirm(`Kosongkan seluruh ${students.length} peserta didik di kelas aktif ini beserta semua absensi, nilai, tugas, wali, dan rapor terkait? Tindakan ini permanen.`, () => {
+                students.map(s => s.id).forEach(id => Integrity.cascadeStudent(id));
+                saveAllData();
+                loadActiveContextData();
+                renderStudents();
+                showModal("Sukses", "Seluruh peserta didik di kelas aktif telah dikosongkan.", "✅");
             });
         }
 

@@ -10,9 +10,11 @@
 
         // ---------- Modul ajar tersimpan ----------
         let lastGeneratedModul = null;
+        let editingModulId = null;
 
         function savedModulList() {
-            return allMaterials.filter(m => m.periodId === activePeriodId && (!m.classId || m.classId === activeClassId))
+            const matchCls = cId => activeClassId ? (!cId || cId === activeClassId) : !cId;
+            return allMaterials.filter(m => m.periodId === activePeriodId && matchCls(m.classId))
                 .sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
         }
 
@@ -29,9 +31,69 @@
                     <td class="px-4 py-2 text-xs">${esc(String(m.savedAt || '').slice(0, 10))}</td>
                     <td class="px-4 py-2 text-center whitespace-nowrap">
                         <button onclick="openSavedModul('${m.id}')" class="bg-blue-600 text-white px-3 py-1 rounded text-xs font-bold">Buka</button>
+                        <button onclick="openModalModulManual('${m.id}')" class="bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1 rounded text-xs font-bold">Edit</button>
                         <button onclick="deleteSavedModul('${m.id}')" class="bg-red-50 text-red-600 border border-red-100 px-3 py-1 rounded text-xs font-bold">Hapus</button>
                     </td></tr>`;
             }).join('') : '<tr><td colspan="5" class="px-4 py-4 text-center text-slate-400 italic text-sm">Belum ada modul tersimpan.</td></tr>';
+        }
+
+        function openModalModulManual(id = null) {
+            let form = document.getElementById('formModulManual');
+            if (form) form.reset();
+            let elId = document.getElementById('modManId');
+            if (elId) elId.value = '';
+            let selTp = document.getElementById('modManTp');
+            if (selTp) {
+                selTp.innerHTML = `<option value="">(Tanpa kaitan TP)</option>` + tpList.map(t => `<option value="${t.tpId}">${esc(t.code)}: ${esc(t.description.substring(0, 55))}</option>`).join('');
+            }
+            let titleEl = document.getElementById('modalModulManualTitle');
+            if (id && typeof id === 'string') {
+                let m = allMaterials.find(x => x.id === id);
+                if (m) {
+                    if (elId) elId.value = m.id;
+                    document.getElementById('modManTitle').value = m.title || '';
+                    if (selTp) selTp.value = m.tpId || '';
+                    document.getElementById('modManModel').value = m.model || 'Problem Based Learning (PBL)';
+                    let tmp = document.createElement('div');
+                    tmp.innerHTML = m.html || '';
+                    document.getElementById('modManContent').value = m.rawText !== undefined ? m.rawText : (tmp.innerText || tmp.textContent || '');
+                    if (titleEl) titleEl.innerText = 'Edit Modul Ajar';
+                }
+            } else if (titleEl) {
+                titleEl.innerText = 'Tambah Modul Ajar Manual';
+            }
+            document.getElementById('modalModulManual')?.classList.remove('hidden');
+        }
+
+        function saveModulManual(e) {
+            e.preventDefault();
+            let id = document.getElementById('modManId').value;
+            let title = document.getElementById('modManTitle').value.trim();
+            let tpId = document.getElementById('modManTp').value || null;
+            let model = document.getElementById('modManModel').value;
+            let rawText = document.getElementById('modManContent').value.trim();
+            let idx = id ? allMaterials.findIndex(m => m.id === id) : -1;
+            let html = `<div class="space-y-2 text-xs whitespace-pre-wrap">${esc(rawText)}</div>`;
+            if (idx >= 0) {
+                let cur = allMaterials[idx];
+                cur.title = title;
+                cur.tpId = tpId;
+                cur.model = model;
+                if (rawText) {
+                    cur.rawText = rawText;
+                    cur.html = html;
+                }
+            } else {
+                allMaterials.push({
+                    id: genId('MAT'), periodId: activePeriodId, classId: activeClassId,
+                    tpId, model, title, rawText, html, savedAt: new Date().toISOString()
+                });
+            }
+            saveAllData();
+            loadActiveContextData();
+            renderSavedModul();
+            document.getElementById('modalModulManual')?.classList.add('hidden');
+            showModal('Sukses', idx >= 0 ? 'Modul ajar berhasil diperbarui.' : 'Modul ajar manual berhasil disimpan.', '✅');
         }
 
         function saveModulAjar() {
@@ -41,11 +103,20 @@
                 return;
             }
             let m = lastGeneratedModul;
-            allMaterials.push({
-                id: genId('MAT'), periodId: activePeriodId, classId: activeClassId,
-                tpId: m.tpId, model: m.model, title: m.title,
-                html: cont.innerHTML, savedAt: new Date().toISOString()
-            });
+            let idx = editingModulId ? allMaterials.findIndex(x => x.id === editingModulId) : -1;
+            if (idx >= 0) {
+                Object.assign(allMaterials[idx], {
+                    tpId: m.tpId, model: m.model, title: m.title,
+                    html: cont.innerHTML, savedAt: new Date().toISOString()
+                });
+            } else {
+                allMaterials.push({
+                    id: genId('MAT'), periodId: activePeriodId, classId: activeClassId,
+                    tpId: m.tpId, model: m.model, title: m.title,
+                    html: cont.innerHTML, savedAt: new Date().toISOString()
+                });
+            }
+            editingModulId = null;
             saveAllData();
             loadActiveContextData();
             renderSavedModul();
@@ -58,15 +129,35 @@
             document.getElementById('genResultContent').innerHTML = sanitizeHtml(m.html);
             document.getElementById('genResultContainer').classList.remove('hidden');
             lastGeneratedModul = { tpId: m.tpId, model: m.model, title: m.title };
+            editingModulId = m.id;
             document.getElementById('genResultContainer').scrollIntoView({ behavior: 'smooth' });
         }
 
         function deleteSavedModul(id) {
             showConfirm('Hapus modul ajar tersimpan ini?', () => {
                 allMaterials = allMaterials.filter(m => m.id !== id);
+                if (editingModulId === id) editingModulId = null;
                 saveAllData();
                 loadActiveContextData();
                 renderSavedModul();
+            });
+        }
+
+        function clearAllMaterials() {
+            let list = savedModulList();
+            if (!list.length) {
+                showModal('Informasi', 'Daftar modul ajar tersimpan sudah kosong.', 'ℹ️');
+                return;
+            }
+            let ids = new Set(list.map(m => m.id));
+            showConfirm(`Kosongkan seluruh ${list.length} modul ajar tersimpan pada kelas ini?`, () => {
+                allMaterials = allMaterials.filter(m => !ids.has(m.id));
+                editingModulId = null;
+                document.getElementById('genResultContainer')?.classList.add('hidden');
+                saveAllData();
+                loadActiveContextData();
+                renderSavedModul();
+                showModal('Sukses', 'Seluruh modul ajar tersimpan telah dikosongkan.', '✅');
             });
         }
 
@@ -184,6 +275,7 @@
                     refName: uploadedRefDoc ? uploadedRefDoc.name : ''
                 });
                 lastGeneratedModul = { tpId: tp.tpId, model, title: `${tp.code} (${model})` };
+                editingModulId = null;
                 document.getElementById('genResultContainer').scrollIntoView({ behavior: 'smooth' });
             });
         }

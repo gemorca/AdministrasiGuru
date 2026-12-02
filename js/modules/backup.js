@@ -76,7 +76,6 @@
                             incoming.students = keep.students;
                         } else {
                             if (!incoming.periods.length) incoming.periods = keep.periods;
-                            if (!incoming.classes.length) incoming.classes = keep.classes;
                         }
                         applyBackupTables(incoming);
                         let lastBackupAt = settings.lastBackupAt;
@@ -95,7 +94,8 @@
                         note = `Gabung selesai: ${m.stats.added} ditambah, ${m.stats.updated} diperbarui, ${m.stats.kept} tidak berubah.`;
                     }
                     if (periods.length && !periods.some(p => p.id === activePeriodId)) { let a = periods.find(p => p.isActive) || periods[0]; activePeriodId = a.id; a.isActive = true; }
-                    if (classes.length && !classes.some(c => c.classId === activeClassId)) { let c = classes.find(x => x.periodId === activePeriodId) || classes[0]; activeClassId = c.classId; }
+                    if (!classes.length) activeClassId = null;
+                    else if (!classes.some(c => c.classId === activeClassId)) { let c = classes.find(x => x.periodId === activePeriodId) || classes[0]; activeClassId = c.classId; }
                     saveAllData();
                     loadActiveContextData();
                     updateHeader();
@@ -107,4 +107,29 @@
                 });
             };
             reader.readAsText(file);
+        }
+
+        function clearAllSystemData() {
+            const isCloud = typeof Cloud !== 'undefined' && Cloud.enabled;
+            const isAdmin = !isCloud || Cloud.isAdmin();
+            const msg = isAdmin
+                ? "Kosongkan SELURUH data aplikasi (semua kelas, siswa, jadwal, kurikulum, modul, soal, paket, P5, tugas, absensi, nilai, ulangan, remedial, rapor, jurnal, wali, komunikasi, dan surat)? Salinan Backup JSON otomatis tidak dibuat kecuali Anda mengunduhnya terlebih dahulu. Tindakan ini permanen."
+                : "Kosongkan SELURUH data administrasi guru Anda (jadwal, kurikulum, modul, soal, paket, P5, tugas, absensi, nilai, ulangan, remedial, rapor, jurnal, wali, komunikasi, dan surat)? Daftar kelas dan siswa sekolah tidak diubah.";
+            showConfirm(msg, () => {
+                if (isAdmin) {
+                    classes = [];
+                    allStudents = [];
+                    activeClassId = null;
+                }
+                allMeetings = []; allAttendance = []; allAssessments = []; allScores = []; allFollowUps = [];
+                allCP = []; allTP = []; allMaterials = []; allQuestions = []; allAssessmentPkgs = [];
+                allRaporDescriptions = []; allSchedules = []; allJournals = []; allP5Projects = [];
+                allAssignments = []; allSubmissions = []; allGuardians = []; allCommunications = [];
+                allDocuments = []; allDailyTests = []; allDailyScores = [];
+                saveAllData();
+                loadActiveContextData();
+                updateHeader();
+                switchView('dashboard');
+                showModal("Sukses", "Seluruh data telah dikosongkan.", "✅");
+            });
         }

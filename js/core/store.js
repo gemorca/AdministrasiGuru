@@ -444,8 +444,13 @@ const Store = (() => {
         return result;
     }
 
+    /** Cek apakah kunci sudah pernah disimpan di penyimpanan (membedakan belum pernah diatur vs sengaja dikosongkan []). */
+    function has(key) {
+        try { return rawGet(key) !== null; } catch (_) { return false; }
+    }
+
     return {
-        init, flush, read, write, remove, usage, migrate, secretGet, secretSet, secretClear,
+        init, flush, read, has, write, remove, usage, migrate, secretGet, secretSet, secretClear,
         onChange, setOwnerResolver, metaGet, metaSet, wipe, recordId,
         get backend() { return mode; }, get initInfo() { return initInfo; },
         DATA_KEYS, LIST_KEYS, OBJECT_KEYS, SCHEMA_VERSION, BACKUP_KEY,

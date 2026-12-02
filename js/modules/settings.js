@@ -126,3 +126,25 @@
             updateHeader();
             showModal("Sukses", canEditSchool ? "Pengaturan sekolah dan periode berhasil disimpan." : "Profil mata pelajaran dan data guru berhasil disimpan.", "✅");
         }
+
+        function resetSchoolSettings() {
+            const isCloud = typeof Cloud !== 'undefined' && Cloud.enabled;
+            const canEditSchool = !isCloud || Cloud.isAdmin();
+            showConfirm("Kembalikan identitas pendidik dan pengaturan penilaian ke nilai awal (atau kosongkan biodata opsional)?", () => {
+                settings.teacher = "";
+                settings.nipTeacher = "-";
+                settings.pangkatTeacher = "";
+                settings.phoneTeacher = "";
+                settings.emailTeacher = "";
+                if (canEditSchool) {
+                    settings.school = "";
+                    settings.principal = "";
+                    settings.nipPrincipal = "-";
+                }
+                Object.assign(settings, Grading.DEFAULTS, { kktp: 75, wForm: 30, wSum: 30, wUts: 20, wUas: 20 });
+                saveAllData();
+                renderSettings();
+                updateHeader();
+                showModal("Sukses", "Pengaturan telah dikosongkan / direset.", "✅");
+            });
+        }

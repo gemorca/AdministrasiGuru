@@ -2,7 +2,10 @@
 // Paket asesmen (Tahap 6). Logika murni di js/domain/package.js; berkas ini menghubungkan ke layar dan cetak.
         // Paket lama (sebelum Tahap 6) belum punya jenis, kelas, dan durasi: tetap tampil dan bisa dicetak.
         const paketKind = p => p.kind || 'Asesmen';
-        function paketList() { return allAssessmentPkgs.filter(p => p.periodId === activePeriodId && (!p.classId || p.classId === activeClassId)); }
+        function paketList() {
+            const matchCls = cId => activeClassId ? (!cId || cId === activeClassId) : !cId;
+            return allAssessmentPkgs.filter(p => p.periodId === activePeriodId && matchCls(p.classId));
+        }
 
         function renderPaket() {
             let box = document.getElementById('paketListBody');
@@ -65,6 +68,20 @@
             showConfirm("Hapus paket asesmen ini? Butir soal di Bank Soal tidak ikut terhapus.", () => {
                 allAssessmentPkgs = allAssessmentPkgs.filter(p => p.id !== id);
                 saveAllData(); loadActiveContextData(); renderPaket();
+            });
+        }
+
+        function clearAllPaket() {
+            let list = paketList();
+            if (!list.length) {
+                showModal("Informasi", "Daftar paket asesmen sudah kosong.", "ℹ️");
+                return;
+            }
+            let ids = new Set(list.map(p => p.id));
+            showConfirm(`Kosongkan seluruh ${list.length} paket asesmen? Butir soal di Bank Soal tetap aman.`, () => {
+                allAssessmentPkgs = allAssessmentPkgs.filter(p => !ids.has(p.id));
+                saveAllData(); loadActiveContextData(); renderPaket();
+                showModal("Sukses", "Seluruh paket asesmen telah dikosongkan.", "✅");
             });
         }
 
