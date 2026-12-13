@@ -306,8 +306,81 @@ const AIUI = (() => {
         showModal('AI Gagal (' + code + ')', msgText, '⚠️');
     }
 
+    function mountProgressBar(btn, busyText) {
+        if (!btn || !btn.parentElement) return null;
+        const wrap = document.createElement('div');
+        wrap.className = 'ai-progress-wrap no-print';
+        wrap.setAttribute('role', 'progressbar');
+        wrap.setAttribute('aria-valuemin', '0');
+        wrap.setAttribute('aria-valuemax', '100');
+        wrap.setAttribute('aria-valuenow', '5');
+        wrap.innerHTML = `
+            <div class="ai-progress-head">
+                <span class="ai-progress-label">${esc(busyText)} · Menyiapkan permintaan...</span>
+                <span class="ai-progress-pct tabular-nums">5%</span>
+            </div>
+            <div class="ai-progress-track"><div class="ai-progress-fill" style="width: 5%"></div></div>
+        `;
+        const parent = btn.parentElement;
+        const cs = window.getComputedStyle(parent);
+        const isHorizontalFlex = cs.display.includes('flex') && !cs.flexDirection.startsWith('column') && parent.children.length > 1;
+        if (isHorizontalFlex && !cs.flexWrap.includes('wrap') && parent.parentElement) {
+            parent.insertAdjacentElement('afterend', wrap);
+        } else {
+            btn.insertAdjacentElement('afterend', wrap);
+        }
+
+        const labelEl = wrap.querySelector('.ai-progress-label');
+        const pctEl = wrap.querySelector('.ai-progress-pct');
+        const fillEl = wrap.querySelector('.ai-progress-fill');
+
+        let pct = 5;
+        const stages = [
+            { at: 18, text: 'Mengirim permintaan ke layanan AI...' },
+            { at: 45, text: 'AI sedang menyusun konten...' },
+            { at: 72, text: 'Memeriksa struktur & kelengkapan...' },
+            { at: 88, text: 'Hampir selesai, memfinalisasi draf...' }
+        ];
+        const setPct = (val, msgText) => {
+            pct = Math.max(pct, Math.min(100, val));
+            const rounded = Math.round(pct);
+            fillEl.style.width = rounded + '%';
+            pctEl.innerText = rounded + '%';
+            wrap.setAttribute('aria-valuenow', String(rounded));
+            if (msgText) labelEl.innerText = msgText;
+        };
+
+        const timer = setInterval(() => {
+            // Gerak asimtotis mendekati 94% selama menunggu respons jaringan
+            const step = pct < 30 ? 4.2 : pct < 60 ? 2.4 : pct < 82 ? 1.1 : 0.35;
+            const next = Math.min(94, pct + step);
+            let stText = null;
+            for (const s of stages) {
+                if (next >= s.at) stText = `${busyText} · ${s.text}`;
+            }
+            setPct(next, stText);
+        }, 320);
+
+        return {
+            complete() {
+                clearInterval(timer);
+                wrap.classList.add('done');
+                setPct(100, 'Selesai! Menyiapkan tampilan hasil...');
+                setTimeout(() => {
+                    wrap.classList.add('fade-out');
+                    setTimeout(() => wrap.remove(), 260);
+                }, 480);
+            },
+            stop() {
+                clearInterval(timer);
+                wrap.remove();
+            }
+        };
+    }
+
     /**
-     * Menjalankan tugas AI pada sebuah tombol: tombol berubah menjadi "klik untuk batal" selama berjalan.
+     * Menjalankan tugas AI pada sebuah tombol: tombol berubah menjadi "klik untuk batal" selama berjalan
+     * dan menampilkan progress bar berjalan di bawah tombol hingga selesai.
      * fn(signal) -> Promise. Galat ditampilkan; pembatalan dilaporkan singkat.
      */
     async function run(btn, busyText, fn) {
@@ -316,15 +389,22 @@ const AIUI = (() => {
         btn._aiCtl = ctl;
         const orig = btn.innerHTML;
         btn.innerHTML = busyText + '... (klik untuk batal)';
+        const bar = mountProgressBar(btn, busyText);
+        let failed = false;
         try {
             return await fn(ctl.signal);
         } catch (e) {
+            failed = true;
             if (e && e.code === 'ABORTED') showModal('Dibatalkan', 'Permintaan AI dibatalkan. Tidak ada data yang diubah.', 'ℹ️');
             else fail(e);
             return null;
         } finally {
             btn._aiCtl = null;
             btn.innerHTML = orig;
+            if (bar) {
+                if (!failed) bar.complete();
+                else bar.stop();
+            }
             refreshUsage();
         }
     }

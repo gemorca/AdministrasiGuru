@@ -200,6 +200,12 @@ const AIService = (() => {
         return body;
     }
 
+    function parseTokenLimitError(msg) {
+        if (!msg || !/max_tokens|maxOutputTokens|context_window|completion_tokens/i.test(msg)) return null;
+        const m = msg.match(/(?:less than or equal to|<=|at most|maximum(?:\s+value)?(?:\s+for\s+[`'\w]+)?\s+(?:is|of))\s*[`']?(\d+)[`']?/i);
+        return { cap: m ? parseInt(m[1], 10) : null };
+    }
+
     // ---------- pengiriman ----------
     function mapHttpError(status, json, model) {
         const e = (json && json.error) || {};
@@ -208,9 +214,12 @@ const AIService = (() => {
         if (status === 400) {
             if (e.status === 'FAILED_PRECONDITION') return err('REGION', { status });
             if (reason === 'API_KEY_INVALID' || /API key not valid/i.test(msg)) return err('AUTH', { status });
+            const tok = parseTokenLimitError(msg);
             return err('BAD_REQUEST', {
                 status, message: 'Permintaan ditolak layanan AI: ' + (msg || 'format tidak valid'),
-                schemaStyle: /responseFormat|responseSchema|responseJsonSchema|response_mime|responseMimeType|response_format|json_schema|json_object|structured_outputs|Unknown name|Invalid JSON payload|schema|mimeType/i.test(msg)
+                schemaStyle: /responseFormat|responseSchema|responseJsonSchema|response_mime|responseMimeType|response_format|json_schema|json_object|structured_outputs|Unknown name|Invalid JSON payload|schema|mimeType/i.test(msg),
+                tokenLimit: !!tok,
+                tokenCap: tok ? tok.cap : null
             });
         }
         if (status === 401 || status === 403) return err('AUTH', { status });
@@ -394,7 +403,7 @@ const AIService = (() => {
         const t0 = deps.now();
         const styles = o.schema ? styleOrder(cfg) : ['none'];
         let si = 0, repaired = false, expandedTokens = false, extraTurns = [];
-        let useCfg = cfg, usedFallback = false;
+        let useCfg = cfg, usedFallback = false, tokenAdjusts = 0, maxTokenCap = Infinity;
         for (;;) {
             const curModel = useCfg.model || DEFAULT_MODEL;
             const style = styles[si];
@@ -403,10 +412,21 @@ const AIService = (() => {
             try {
                 json = await sendWithRetry(body, useCfg, secret, o);
             } catch (e) {
+                if (e.code === 'BAD_REQUEST' && e.tokenLimit && tokenAdjusts < 3) {
+                    tokenAdjusts++;
+                    const curMax = o.maxTokens || 8192;
+                    let nextMax = (e.tokenCap && e.tokenCap > 0 && curMax > e.tokenCap)
+                        ? e.tokenCap
+                        : Math.max(1024, Math.floor(Math.min(curMax, e.tokenCap || curMax) / 2));
+                    if (nextMax >= curMax) nextMax = Math.max(1024, curMax - 1024);
+                    maxTokenCap = Math.min(maxTokenCap, nextMax);
+                    o = { ...o, maxTokens: nextMax };
+                    continue;
+                }
                 if (e.code === 'BAD_REQUEST' && e.schemaStyle && si + 1 < styles.length) { si++; continue; }
                 // Layanan padat, kuota habis, atau timeout: pindah sekali ke model cadangan bila diatur.
                 if ((e.code === 'SERVER' || e.code === 'QUOTA' || e.code === 'TIMEOUT') && !usedFallback && cfg.fallbackModel && cfg.fallbackModel !== (cfg.model || DEFAULT_MODEL)) {
-                    usedFallback = true; useCfg = { ...cfg, model: cfg.fallbackModel }; si = 0; continue;
+                    usedFallback = true; useCfg = { ...cfg, model: cfg.fallbackModel }; si = 0; maxTokenCap = Infinity; tokenAdjusts = 0; continue;
                 }
                 throw e;
             }
@@ -416,9 +436,9 @@ const AIService = (() => {
             try {
                 text = extract(json, curModel);
             } catch (e) {
-                if (e.code === 'TRUNCATED' && o.maxTokens && o.maxTokens < 16384 && !expandedTokens) {
+                if (e.code === 'TRUNCATED' && o.maxTokens && o.maxTokens < Math.min(16384, maxTokenCap) && !expandedTokens) {
                     expandedTokens = true;
-                    o = { ...o, maxTokens: Math.min(32768, Math.max(16384, o.maxTokens * 2)) };
+                    o = { ...o, maxTokens: Math.min(maxTokenCap, 32768, Math.max(16384, o.maxTokens * 2)) };
                     continue;
                 }
                 throw e;
