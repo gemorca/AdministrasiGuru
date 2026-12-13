@@ -13,7 +13,7 @@
  * berkas ini dapat dibaca siapa pun. Pada Mode 1 token tidak diperlukan.
  */
 window.APP_CONFIG = window.APP_CONFIG || {
-    sheetsUrl: 'https://script.google.com/macros/s/AKfycbz7ymx2vIOgjFsMlsRHEqt9CGBjF_ufbYgJ1ontY8WpvaJiMO7kb8IpSBeoI90DPi-rxw/exec',
+    sheetsUrl: 'https://script.google.com/macros/s/AKfycbzh30ya23rpXFTA598MdTGnhSlzPmAha_vfEdyd52g3XG8JFGe8GVvNzPdoCfKberuiQQ/exec',
     // Jeda tarik berkala di latar (ms): 150000 (2,5 menit) optimal untuk ±23 guru agar hemat kuota Apps Script.
     // Saat guru menyimpan data atau kembali membuka tab aplikasi, sinkronisasi tetap berjalan seketika.
     syncPollMs: 150000,
