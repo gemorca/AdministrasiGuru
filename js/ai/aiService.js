@@ -640,8 +640,9 @@ const AIService = (() => {
         }
         if (onStage) onStage('gemini');
         const schema = { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'] };
+        const pingMax = providerOf(st.model) === 'gemini' ? 256 : 2048;
         try {
-            const r = await generate({ task: 'ping', prompt: 'Kembalikan JSON {"ok": true}.', schema, temperature: 0, maxTokens: 256, signal, timeoutMs: deps.pingMs });
+            const r = await generate({ task: 'ping', prompt: 'Kembalikan JSON {"ok": true}.', schema, temperature: 0, maxTokens: pingMax, signal, timeoutMs: deps.pingMs });
             return { ok: r.data.ok === true, model: r.model, fallback: r.fallback, style: r.style, ms: r.ms, tokens: r.tokens, proxyMs };
         } catch (e) {
             if (e.code === 'TIMEOUT') {
