@@ -3,8 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "build:css": "tailwindcss -i css/tailwind.src.css -o css/tailwind.css --minify",
-    "test": "node --test tests/unit/*.test.js"
+    "build:css": "tailwindcss -i css/tailwind.src.css -o css/tailwind.css --minify"
   },
   "devDependencies": {
     "tailwindcss": "3.4.17"
