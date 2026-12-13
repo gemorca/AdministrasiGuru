@@ -13,7 +13,7 @@
  * berkas ini dapat dibaca siapa pun. Pada Mode 1 token tidak diperlukan.
  */
 window.APP_CONFIG = window.APP_CONFIG || {
-    sheetsUrl: 'https://script.google.com/macros/s/AKfycbx3xnTV3ea11b6vU6OxoB59x7LkJSKRxmAVRvqUZe2Sef_XL5uqH4Xs77UnekRdF51pdA/exec',
+    sheetsUrl: 'https://script.google.com/macros/s/AKfycbz7ymx2vIOgjFsMlsRHEqt9CGBjF_ufbYgJ1ontY8WpvaJiMO7kb8IpSBeoI90DPi-rxw/exec',
     // Jeda tarik berkala di latar (ms): 150000 (2,5 menit) optimal untuk ±23 guru agar hemat kuota Apps Script.
     // Saat guru menyimpan data atau kembali membuka tab aplikasi, sinkronisasi tetap berjalan seketika.
     syncPollMs: 150000,
@@ -22,7 +22,7 @@ window.APP_CONFIG = window.APP_CONFIG || {
     ai: {
         proxyUrl: '',                       // kosong = pakai sheetsUrl (Mode 1)
         token: '',                          // hanya untuk Mode 2
-        model: 'gemini-3.6-flash',          // model bawaan untuk semua guru
-        fallbackModel: 'gemini-3.5-flash-lite'  // model cadangan bawaan (opsional)
+        model: 'gemini-3.6-flash',          // model bawaan (bisa juga openrouter/... atau groq/...)
+        fallbackModel: 'gemini-3.5-flash-lite'  // model cadangan bawaan (opsional, bisa lintas provider)
     }
 };

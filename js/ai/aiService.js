@@ -21,8 +21,22 @@ const AIService = (() => {
 
     const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
     const GEMINI_LIST = 'https://generativelanguage.googleapis.com/v1beta/models';
+    const OPENROUTER_CHAT = 'https://openrouter.ai/api/v1/chat/completions';
+    const OPENROUTER_MODELS = 'https://openrouter.ai/api/v1/models';
+    const GROQ_CHAT = 'https://api.groq.com/openai/v1/chat/completions';
+    const GROQ_MODELS = 'https://api.groq.com/openai/v1/models';
     const DEFAULT_MODEL = 'gemini-3.6-flash';
     const USAGE_KEY = 'g_ai_usage';
+
+    function providerOf(model) {
+        const m = String(model || '');
+        if (m.startsWith('openrouter/')) return 'openrouter';
+        if (m.startsWith('groq/')) return 'groq';
+        return 'gemini';
+    }
+    function stripProvider(model) {
+        return String(model || '').replace(/^(openrouter|groq)\//, '');
+    }
 
     class AIError extends Error {
         constructor(code, message, extra) {
@@ -140,7 +154,37 @@ const AIService = (() => {
         return [pref, ...all.filter(s => s !== pref)];
     }
 
-    function buildBody(o, style, extraTurns) {
+    function buildBody(o, style, extraTurns, model) {
+        const prov = providerOf(model || DEFAULT_MODEL);
+        if (prov !== 'gemini') {
+            const inline = o.inline || [];
+            if (inline.some(f => !String(f.mimeType || '').startsWith('image/'))) {
+                throw err('BAD_REQUEST', { message: 'Upload PDF hanya didukung oleh model Gemini. Gunakan file DOCX/TXT atau pilih model Gemini.' });
+            }
+            let sys = o.system || _Prompts.BASE_SYSTEM;
+            if (o.schema && style === 'legacy' && !/json/i.test((o.prompt || '') + sys)) {
+                sys += '\nKembalikan jawaban dalam format JSON yang valid.';
+            }
+            const userContent = inline.length
+                ? [{ type: 'text', text: o.prompt }, ...inline.map(f => ({ type: 'image_url', image_url: { url: `data:${f.mimeType};base64,${f.data}` } }))]
+                : o.prompt;
+            const messages = [
+                { role: 'system', content: sys },
+                { role: 'user', content: userContent },
+                ...(extraTurns || []).map(t => ({
+                    role: t.role === 'model' ? 'assistant' : t.role,
+                    content: (t.parts || []).map(p => p.text || '').join('')
+                }))
+            ];
+            const body = { model: stripProvider(model), messages };
+            if (o.temperature !== undefined) body.temperature = o.temperature;
+            if (o.maxTokens) body.max_tokens = o.maxTokens;
+            if (o.schema) {
+                if (style === 'format') body.response_format = { type: 'json_schema', json_schema: { name: 'response', strict: false, schema: sendableSchema(o.schema) } };
+                else if (style === 'legacy') body.response_format = { type: 'json_object' };
+            }
+            return body;
+        }
         const parts = [{ text: o.prompt }];
         (o.inline || []).forEach(f => parts.push({ inlineData: { mimeType: f.mimeType, data: f.data } }));
         const gen = {};
@@ -165,8 +209,8 @@ const AIService = (() => {
             if (e.status === 'FAILED_PRECONDITION') return err('REGION', { status });
             if (reason === 'API_KEY_INVALID' || /API key not valid/i.test(msg)) return err('AUTH', { status });
             return err('BAD_REQUEST', {
-                status, message: 'Permintaan ditolak Gemini: ' + (msg || 'format tidak valid'),
-                schemaStyle: /responseFormat|responseSchema|responseJsonSchema|response_mime|responseMimeType|Unknown name|Invalid JSON payload|schema|mimeType/i.test(msg)
+                status, message: 'Permintaan ditolak layanan AI: ' + (msg || 'format tidak valid'),
+                schemaStyle: /responseFormat|responseSchema|responseJsonSchema|response_mime|responseMimeType|response_format|json_schema|json_object|structured_outputs|Unknown name|Invalid JSON payload|schema|mimeType/i.test(msg)
             });
         }
         if (status === 401 || status === 403) return err('AUTH', { status });
@@ -216,9 +260,21 @@ const AIService = (() => {
             return { status: env.status, json: env.data };
         }
         if ((cfg.mode || 'proxy') === 'direct') {
-            const res = await deps.fetch(GEMINI_BASE + encodeURIComponent(model) + ':generateContent', {
+            const prov = providerOf(model);
+            let url, headers;
+            if (prov === 'openrouter') {
+                url = OPENROUTER_CHAT;
+                headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + secret, 'X-Title': 'Administrasi Guru' };
+            } else if (prov === 'groq') {
+                url = GROQ_CHAT;
+                headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + secret };
+            } else {
+                url = GEMINI_BASE + encodeURIComponent(model) + ':generateContent';
+                headers = { 'Content-Type': 'application/json', 'x-goog-api-key': secret };
+            }
+            const res = await deps.fetch(url, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': secret },
+                headers,
                 body: JSON.stringify(body), signal
             });
             let json = null; try { json = await res.json(); } catch (_) {}
@@ -280,7 +336,19 @@ const AIService = (() => {
     }
 
     // ---------- membaca jawaban ----------
-    function extract(json) {
+    function extract(json, model) {
+        if (providerOf(model || DEFAULT_MODEL) !== 'gemini') {
+            if (json && json.error) throw err('BAD_REQUEST', { message: json.error.message || 'Gagal memproses respons AI.' });
+            const choice = json && json.choices && json.choices[0];
+            if (!choice) throw err('EMPTY');
+            const fr = choice.finish_reason;
+            if (fr === 'content_filter') throw err('BLOCKED', { detail: fr });
+            const raw = (choice.message && typeof choice.message.content === 'string') ? choice.message.content : '';
+            const text = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+            if (fr === 'length') throw err('TRUNCATED', { partial: text });
+            if (!text) throw err('EMPTY');
+            return text;
+        }
         const pf = json && json.promptFeedback;
         if (pf && pf.blockReason) throw err('BLOCKED', { detail: pf.blockReason });
         const cand = json && json.candidates && json.candidates[0];
@@ -325,23 +393,24 @@ const AIService = (() => {
         let si = 0, repaired = false, extraTurns = [];
         let useCfg = cfg, usedFallback = false;
         for (;;) {
+            const curModel = useCfg.model || DEFAULT_MODEL;
             const style = styles[si];
-            const body = buildBody(o, style, extraTurns);
+            const body = buildBody(o, style, extraTurns, curModel);
             let json;
             try {
                 json = await sendWithRetry(body, useCfg, secret, o);
             } catch (e) {
                 if (e.code === 'BAD_REQUEST' && e.schemaStyle && si + 1 < styles.length) { si++; continue; }
-                // Layanan/model padat: pindah sekali ke model cadangan bila diatur.
-                if (e.code === 'SERVER' && !usedFallback && cfg.fallbackModel && cfg.fallbackModel !== (cfg.model || DEFAULT_MODEL)) {
-                    usedFallback = true; useCfg = { ...cfg, model: cfg.fallbackModel }; continue;
+                // Layanan padat atau kuota habis: pindah sekali ke model cadangan bila diatur.
+                if ((e.code === 'SERVER' || e.code === 'QUOTA') && !usedFallback && cfg.fallbackModel && cfg.fallbackModel !== (cfg.model || DEFAULT_MODEL)) {
+                    usedFallback = true; useCfg = { ...cfg, model: cfg.fallbackModel }; si = 0; continue;
                 }
                 throw e;
             }
-            const tokens = (json.usageMetadata && json.usageMetadata.totalTokenCount) || 0;
+            const tokens = (json.usageMetadata && json.usageMetadata.totalTokenCount) || (json.usage && json.usage.total_tokens) || 0;
             if (tokens) { const u = usageToday(); u.tokens += tokens; u.tokensByTask[o.task || 'lain'] = (u.tokensByTask[o.task || 'lain'] || 0) + tokens; deps.usageSet(u); }
-            const text = extract(json);
-            const meta = { text, tokens, style, model: useCfg.model || DEFAULT_MODEL, fallback: usedFallback, ms: deps.now() - t0 };
+            const text = extract(json, curModel);
+            const meta = { text, tokens, style, model: curModel, fallback: usedFallback, ms: deps.now() - t0 };
             if (!o.schema) return meta;
 
             let data, problems;
@@ -379,11 +448,67 @@ const AIService = (() => {
         return Array.from(uniq.values()).sort((a, b) => rank(a.id) - rank(b.id) || b.id.localeCompare(a.id, 'en', { numeric: true }));
     }
 
-    async function listModels(signal) {
+    function filterOpenAiModels(models, provider) {
+        const out = [];
+        const uniq = new Map();
+        for (const m of models || []) {
+            const id = String(m.id || '');
+            if (!id) continue;
+            if (provider === 'openrouter') {
+                if (!id.endsWith(':free')) continue;
+                const fullId = 'openrouter/' + id;
+                if (!uniq.has(fullId)) uniq.set(fullId, { id: fullId, label: (m.name || id) + ' (OpenRouter Gratis)' });
+            } else if (provider === 'groq') {
+                if (/whisper|tts|guard|embed|safeguard/i.test(id)) continue;
+                const fullId = 'groq/' + id;
+                if (!uniq.has(fullId)) uniq.set(fullId, { id: fullId, label: id + ' (Groq)' });
+            }
+        }
+        return Array.from(uniq.values()).sort((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }));
+    }
+
+    async function listModels(signal, provider = 'gemini') {
         const st = status();
         if (!st.configured) throw err('NOT_CONFIGURED');
         if (!deps.online()) throw err('OFFLINE');
         const cfg = deps.config(), secret = deps.secret();
+        const prov = (provider === 'openrouter' || provider === 'groq') ? provider : 'gemini';
+        if (prov !== 'gemini') {
+            const ctl = new AbortController();
+            const onAbort = () => ctl.abort('user');
+            if (signal) { if (signal.aborted) throw err('ABORTED'); signal.addEventListener('abort', onAbort, { once: true }); }
+            const timer = setTimeout(() => ctl.abort('timeout'), 20000);
+            let json;
+            try {
+                if (st.mode === 'direct') {
+                    const url = prov === 'openrouter' ? OPENROUTER_MODELS : GROQ_MODELS;
+                    const res = await deps.fetch(url, { method: 'GET', headers: { Authorization: 'Bearer ' + secret }, signal: ctl.signal });
+                    let j = null; try { j = await res.json(); } catch (_) {}
+                    if (res.status < 200 || res.status >= 300) throw mapHttpError(res.status, j);
+                    json = j;
+                } else {
+                    const res = await deps.fetch(cfg.proxyUrl, {
+                        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ token: secret, op: 'models', provider: prov }), signal: ctl.signal
+                    });
+                    let env = null; try { env = await res.json(); } catch (_) { throw err('PROXY_CONFIG'); }
+                    if (!env || typeof env !== 'object') throw err('PROXY_CONFIG');
+                    if (env.proxyError === 'AUTH') throw err('PROXY_AUTH');
+                    if (env.proxyError === 'CONFIG') throw err('PROXY_CONFIG', { message: `API key ${prov} belum diisi di Script properties.` });
+                    if (env.proxyError === 'BAD_REQUEST' || env.proxyError === 'BAD_MODEL') throw err('PROXY_OLD');
+                    if (env.proxyError) throw err('PROXY_CONFIG', { message: MESSAGES.PROXY_CONFIG + ' (' + env.proxyError + ')' });
+                    if (env.status < 200 || env.status >= 300) throw mapHttpError(env.status, env.data);
+                    json = env.data;
+                }
+            } catch (e) {
+                if (e instanceof AIError) throw e;
+                if (ctl.signal.aborted) throw err(ctl.signal.reason === 'timeout' ? 'TIMEOUT' : 'ABORTED');
+                throw err(deps.online() ? 'NETWORK' : 'OFFLINE');
+            } finally { clearTimeout(timer); if (signal) signal.removeEventListener('abort', onAbort); }
+            const list = json && Array.isArray(json.data) ? json.data : [];
+            if (!list.length) throw err('EMPTY');
+            return filterOpenAiModels(list, prov);
+        }
         const all = [];
         let pageToken = null;
         for (let page = 0; page < 4; page++) {
@@ -526,7 +651,7 @@ const AIService = (() => {
         }
     }
 
-    return { AIError, use, sendableSchema, listModels, filterModels, status, generate, ping, usageToday, MESSAGES, DEFAULT_MODEL, buildBody, mapHttpError, extract, parseJson };
+    return { AIError, use, sendableSchema, listModels, filterModels, filterOpenAiModels, providerOf, status, generate, ping, usageToday, MESSAGES, DEFAULT_MODEL, buildBody, mapHttpError, extract, parseJson };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = AIService;

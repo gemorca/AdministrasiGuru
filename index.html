@@ -2038,7 +2038,7 @@
                 <!-- Seksi 3: Asisten AI (Google Gemini) -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-6 border-t border-slate-200" id="aiSettingsCard">
                     <div class="lg:col-span-4 space-y-1">
-                        <h4 class="font-semibold text-sm text-slate-900">Asisten Penyusunan (Gemini)</h4>
+                        <h4 class="font-semibold text-sm text-slate-900">Asisten Penyusunan (AI)</h4>
                         <p class="text-xs text-slate-500 leading-relaxed">Membantu menyusun draf analisis CP, modul ajar, kisi-kisi soal, serta narasi rapor dengan perlindungan anonimisasi data siswa.</p>
                     </div>
                     <div class="lg:col-span-8 bg-white p-6 border border-slate-200 rounded-lg space-y-4">
@@ -2068,7 +2068,12 @@
                                 <label class="block text-xs mb-1">Model Utama</label>
                                 <select id="setAiModelSelect" onchange="AIUI.onModelChange('setAiModelSelect', 'setAiModel')" class="w-full border px-3 py-2 rounded-md text-sm"></select>
                                 <input type="text" id="setAiModel" placeholder="gemini-3.6-flash" class="hidden mt-2 w-full border px-3 py-2 rounded-md text-sm">
-                                <div class="flex items-center gap-2 mt-1">
+                                <div class="flex items-center gap-2 mt-1 flex-wrap">
+                                    <select id="aiModelProvider" class="text-[11px] border border-slate-200 rounded px-1.5 py-0.5 bg-white">
+                                        <option value="gemini">Gemini</option>
+                                        <option value="openrouter">OpenRouter (Gratis)</option>
+                                        <option value="groq">Groq (Gratis)</option>
+                                    </select>
                                     <button id="aiLoadModelsBtn" type="button" onclick="AIUI.loadModels()" class="text-[11px] font-medium text-blue-700 hover:underline">Muat daftar model</button>
                                     <span id="aiModelNote" class="text-[11px] text-slate-500"></span>
                                 </div>
@@ -2077,7 +2082,7 @@
                                 <label class="block text-xs mb-1">Model Cadangan (Opsional)</label>
                                 <select id="setAiFallbackSelect" onchange="AIUI.onModelChange('setAiFallbackSelect', 'setAiFallback')" class="w-full border px-3 py-2 rounded-md text-sm"></select>
                                 <input type="text" id="setAiFallback" placeholder="Nama model cadangan" class="hidden mt-2 w-full border px-3 py-2 rounded-md text-sm">
-                                <div class="text-[11px] text-slate-500 mt-1">Digunakan otomatis bila model utama sedang padat (5xx).</div>
+                                <div class="text-[11px] text-slate-500 mt-1">Digunakan otomatis bila model utama padat (5xx) atau kuota habis (429).</div>
                             </div>
                         </div>
                         <div class="space-y-2 pt-1 border-t border-slate-100">

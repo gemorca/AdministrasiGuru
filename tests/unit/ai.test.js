@@ -484,3 +484,63 @@ test('listModels mode proxy: op models lewat proxy; galat dipetakan', async () =
     setup({ secret: '' });
     await assert.rejects(AIService.listModels(), e => e.code === 'NOT_CONFIGURED');
 });
+
+// ---------- multi-provider (OpenRouter & Groq) ----------
+const okOpenAi = (content, extra) => ({
+    status: 200,
+    json: { choices: [{ message: { content }, finish_reason: 'stop' }], usage: { total_tokens: 33 }, ...extra }
+});
+
+test('multi-provider: openrouter/* dan groq/* kirim format OpenAI-compatible dan hapus tag <think>', async () => {
+    const m = setup({
+        cfg: { model: 'openrouter/deepseek/deepseek-r1:free' },
+        secret: 'OR-SECRET',
+        responses: [okOpenAi('<think>proses berpikir</think>{"n": 7}')]
+    });
+    const r = await AIService.generate({ task: 't', prompt: 'Beri angka', schema: schemaOK });
+    assert.deepEqual(r.data, { n: 7 });
+    assert.equal(r.tokens, 33);
+    assert.equal(m.calls[0].url, 'https://openrouter.ai/api/v1/chat/completions');
+    assert.equal(m.calls[0].init.headers.Authorization, 'Bearer OR-SECRET');
+    assert.equal(m.calls[0].body.model, 'deepseek/deepseek-r1:free');
+    assert.equal(m.calls[0].body.response_format.type, 'json_schema');
+
+    const m2 = setup({
+        cfg: { model: 'groq/llama-3.3-70b-versatile' },
+        secret: 'GROQ-SECRET',
+        responses: [okOpenAi('Siap')]
+    });
+    const r2 = await AIService.generate({ task: 't', prompt: 'Halo' });
+    assert.equal(r2.text, 'Siap');
+    assert.equal(m2.calls[0].url, 'https://api.groq.com/openai/v1/chat/completions');
+    assert.equal(m2.calls[0].body.model, 'llama-3.3-70b-versatile');
+});
+
+test('multi-provider: fallback lintas provider saat 429 QUOTA (Gemini -> OpenRouter)', async () => {
+    const m = setup({
+        cfg: { mode: 'proxy', proxyUrl: 'https://script.google.com/macros/s/X/exec', model: 'gemini-3.6-flash', fallbackModel: 'openrouter/deepseek/deepseek-chat-v3-0324:free' },
+        secret: 'TOK',
+        responses: [
+            { status: 200, json: { ok: false, status: 429, data: { error: {} } } },
+            { status: 200, json: { ok: false, status: 429, data: { error: {} } } },
+            { status: 200, json: { ok: false, status: 429, data: { error: {} } } },
+            { status: 200, json: { ok: true, status: 200, data: okOpenAi('Dari cadangan').json } }
+        ]
+    });
+    const r = await AIService.generate({ task: 't', prompt: 'Halo' });
+    assert.equal(r.text, 'Dari cadangan');
+    assert.equal(r.fallback, true);
+    assert.equal(r.model, 'openrouter/deepseek/deepseek-chat-v3-0324:free');
+    assert.equal(m.calls[3].body.model, 'openrouter/deepseek/deepseek-chat-v3-0324:free');
+    assert.ok(Array.isArray(m.calls[3].body.request.messages));
+});
+
+test('multi-provider: PDF inline ditolak pada non-Gemini; listModels filter :free untuk OpenRouter', async () => {
+    setup({ cfg: { model: 'groq/llama-3.3-70b-versatile' }, responses: [] });
+    await assert.rejects(
+        AIService.generate({ prompt: 'Baca', inline: [{ mimeType: 'application/pdf', data: 'abc' }] }),
+        e => e.code === 'BAD_REQUEST' && /PDF/.test(e.message)
+    );
+    const orModels = AIService.filterOpenAiModels([{ id: 'deepseek/deepseek-r1:free', name: 'DeepSeek R1' }, { id: 'openai/gpt-4o', name: 'GPT-4o' }], 'openrouter');
+    assert.deepEqual(orModels.map(x => x.id), ['openrouter/deepseek/deepseek-r1:free']);
+});

@@ -175,3 +175,29 @@ test('proxy: op models meneruskan daftar model tanpa mengurangi batas harian; pa
     assert.equal(p.fetched.length, 2);
     assert.ok(!JSON.stringify(r).includes('REAL-GEMINI-KEY'));
 });
+
+test('proxy: meneruskan openrouter/* dan groq/* dengan key masing-masing serta menolak path traversal', () => {
+    const p = makeProxy({ OPENROUTER_API_KEY: 'OR-KEY', GROQ_API_KEY: 'GROQ-KEY' });
+    const rOr = p.post({ token: 'tok-secret-1234567890', model: 'openrouter/deepseek/deepseek-r1:free', request: { model: 'deepseek/deepseek-r1:free', messages: [{ role: 'user', content: 'hai' }] } });
+    assert.equal(rOr.ok, true);
+    assert.equal(p.fetched[0].url, 'https://openrouter.ai/api/v1/chat/completions');
+    assert.equal(p.fetched[0].opt.headers.Authorization, 'Bearer OR-KEY');
+
+    const rGroq = p.post({ token: 'tok-secret-1234567890', model: 'groq/llama-3.3-70b-versatile', request: { model: 'llama-3.3-70b-versatile', messages: [{ role: 'user', content: 'hai' }] } });
+    assert.equal(rGroq.ok, true);
+    assert.equal(p.fetched[1].url, 'https://api.groq.com/openai/v1/chat/completions');
+    assert.equal(p.fetched[1].opt.headers.Authorization, 'Bearer GROQ-KEY');
+
+    assert.deepEqual(p.post({ token: 'tok-secret-1234567890', model: 'openrouter/../evil', request: {} }), { proxyError: 'BAD_MODEL' });
+    assert.deepEqual(makeProxy({ OPENROUTER_API_KEY: '' }).post({ token: 'tok-secret-1234567890', model: 'openrouter/deepseek/deepseek-r1:free', request: {} }), { proxyError: 'CONFIG' });
+});
+
+test('proxy: op models untuk openrouter dan groq', () => {
+    const p = makeProxy({ OPENROUTER_API_KEY: 'OR-KEY', GROQ_API_KEY: 'GROQ-KEY' }, () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ data: [{ id: 'x:free' }] }) }));
+    assert.equal(p.post({ token: 'tok-secret-1234567890', op: 'models', provider: 'openrouter' }).ok, true);
+    assert.equal(p.fetched[0].url, 'https://openrouter.ai/api/v1/models');
+    assert.equal(p.fetched[0].opt.headers.Authorization, 'Bearer OR-KEY');
+    assert.equal(p.post({ token: 'tok-secret-1234567890', op: 'models', provider: 'groq' }).ok, true);
+    assert.equal(p.fetched[1].url, 'https://api.groq.com/openai/v1/models');
+    assert.equal(p.fetched[1].opt.headers.Authorization, 'Bearer GROQ-KEY');
+});

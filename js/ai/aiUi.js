@@ -6,6 +6,11 @@ const AIUI = (() => {
     // Diaktifkan di Tahap 3, setelah fitur AI benar-benar tersambung ke Gemini.
     const HIDE_WHEN_OFF = true;
     const MODEL_RE = /^gemini-[a-z0-9][a-z0-9.\-]{0,60}$/;
+    const OPENROUTER_RE = /^openrouter\/[a-z0-9][a-z0-9._\-\/:]{1,100}$/i;
+    const GROQ_RE = /^groq\/[a-z0-9][a-z0-9._\-\/]{1,80}$/i;
+    function isValidModel(m) {
+        return !!m && !m.includes('..') && (MODEL_RE.test(m) || OPENROUTER_RE.test(m) || GROQ_RE.test(m));
+    }
     const $ = id => document.getElementById(id);
 
     function cfg() { return settings.ai; }
@@ -46,7 +51,13 @@ const AIUI = (() => {
         { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite: hemat dan cepat' },
         { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
         { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash: terbaru (kadang padat)' },
-        { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' }
+        { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+        { id: 'openrouter/deepseek/deepseek-chat-v3-0324:free', label: 'OpenRouter: DeepSeek V3 (Gratis)' },
+        { id: 'openrouter/deepseek/deepseek-r1:free', label: 'OpenRouter: DeepSeek R1 (Gratis)' },
+        { id: 'openrouter/meta-llama/llama-3.3-70b-instruct:free', label: 'OpenRouter: Llama 3.3 70B (Gratis)' },
+        { id: 'openrouter/qwen/qwen3-235b-a22b:free', label: 'OpenRouter: Qwen 3 235B (Gratis)' },
+        { id: 'groq/llama-3.3-70b-versatile', label: 'Groq: Llama 3.3 70B Versatile (Gratis, Cepat)' },
+        { id: 'groq/llama-3.1-8b-instant', label: 'Groq: Llama 3.1 8B Instant (Gratis, Sangat Cepat)' }
     ];
     let modelList = MODEL_CHOICES.slice();
 
@@ -77,18 +88,22 @@ const AIUI = (() => {
         const note = $('aiModelNote');
         const st = AIService.status();
         if (!st.configured) { note.innerText = 'Lengkapi dan simpan pengaturan koneksi dulu, baru muat daftar model.'; return; }
+        const provEl = $('aiModelProvider');
+        const prov = (provEl && provEl.value) || 'gemini';
+        const provLabel = prov === 'openrouter' ? 'OpenRouter' : prov === 'groq' ? 'Groq' : 'Gemini';
         loadingModels = true;
         const btn = $('aiLoadModelsBtn'); btn.disabled = true;
-        note.innerText = 'Memuat daftar model dari Gemini...';
+        note.innerText = `Memuat daftar model dari ${provLabel}...`;
         try {
-            const list = await AIService.listModels();
-            if (!list.length) { note.innerText = 'Gemini tidak mengembalikan model yang cocok.'; return; }
-            const keep = c => list.some(x => x.id === c);
-            modelList = list;
+            const list = await AIService.listModels(undefined, prov);
+            if (!list.length) { note.innerText = `${provLabel} tidak mengembalikan model yang cocok.`; return; }
+            const others = modelList.filter(m => AIService.providerOf(m.id) !== prov);
+            modelList = [...list, ...others];
+            const keep = c => modelList.some(x => x.id === c);
             const main = readModel('setAiModelSelect', 'setAiModel'), fb = readModel('setAiFallbackSelect', 'setAiFallback');
             fillSelect('setAiModelSelect', 'setAiModel', main && keep(main) ? main : (keep(cfg().model) ? cfg().model : list[0].id), false);
             fillSelect('setAiFallbackSelect', 'setAiFallback', fb && keep(fb) ? fb : '', true);
-            note.innerText = `${list.length} model tersedia untuk key Anda. Pilihan saat ini dipertahankan bila masih tersedia.`;
+            note.innerText = `${list.length} model ${provLabel} dimuat. Pilihan saat ini dipertahankan bila masih tersedia.`;
         } catch (e) {
             note.innerText = `Gagal memuat daftar [${e.code || 'ERROR'}]: ${e.message}`;
         } finally { loadingModels = false; btn.disabled = false; }
@@ -179,8 +194,8 @@ const AIUI = (() => {
         const privacy = $('setAiPrivacy').checked;
 
         const errs = [];
-        if (!MODEL_RE.test(model)) errs.push('Nama model tidak valid (contoh: gemini-3.6-flash).');
-        if (fallback && !MODEL_RE.test(fallback)) errs.push('Nama model cadangan tidak valid (contoh: gemini-3.5-flash-lite).');
+        if (!isValidModel(model)) errs.push('Nama model tidak valid (contoh: gemini-3.6-flash, openrouter/deepseek/deepseek-r1:free, atau groq/llama-3.3-70b-versatile).');
+        if (fallback && !isValidModel(fallback)) errs.push('Nama model cadangan tidak valid (contoh: openrouter/deepseek/deepseek-chat-v3-0324:free).');
         if (!managedNow) {
             if (mode === 'proxy') {
                 let ok = false;
