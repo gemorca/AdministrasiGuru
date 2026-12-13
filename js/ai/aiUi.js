@@ -52,6 +52,7 @@ const AIUI = (() => {
         { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
         { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash: terbaru (kadang padat)' },
         { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+        { id: 'openrouter/openrouter/free', label: 'OpenRouter: Auto Model Gratis' },
         { id: 'openrouter/deepseek/deepseek-chat-v3-0324:free', label: 'OpenRouter: DeepSeek V3 (Gratis)' },
         { id: 'openrouter/deepseek/deepseek-r1:free', label: 'OpenRouter: DeepSeek R1 (Gratis)' },
         { id: 'openrouter/meta-llama/llama-3.3-70b-instruct:free', label: 'OpenRouter: Llama 3.3 70B (Gratis)' },
@@ -241,19 +242,21 @@ const AIUI = (() => {
         testing = true;
         const btn = $('aiTestBtn'); if (btn) { btn.disabled = true; btn.innerText = 'Menguji...'; }
         let stage = '';
+        const prov = AIService.providerOf(st.model);
+        const provName = prov === 'openrouter' ? 'OpenRouter' : prov === 'groq' ? 'Groq' : 'Gemini';
         const stageText = s => s === 'proxy'
             ? (st.mode === 'cloud' ? 'Tahap 1 dari 2: memeriksa sesi login & server sekolah...' : 'Tahap 1 dari 2: menghubungi proxy Apps Script (maks 20 detik)...')
-            : 'Tahap 2 dari 2: menghubungi Gemini (maks 60 detik, mohon tunggu)...';
+            : `Tahap 2 dari 2: menghubungi ${provName} (maks 60 detik, mohon tunggu)...`;
         msg((st.mode === 'proxy' || st.mode === 'cloud') ? stageText('proxy') : stageText('gemini'), 'info');
         try {
             const r = await AIService.ping(undefined, s => { stage = s; msg(stageText(s), 'info'); });
             cfg().lastTestOk = new Date().toISOString();
             saveAllData();
             const hopLabel = st.mode === 'cloud' ? 'Server' : 'Proxy';
-            msg(`Koneksi berhasil.${r.proxyMs !== null ? ` ${hopLabel} ${r.proxyMs} ms.` : ''} Model ${r.model}${r.fallback ? ' (MODEL CADANGAN, model utama sedang bermasalah)' : ''}, format keluaran terstruktur "${r.style}", Gemini menjawab dalam ${r.ms} ms.`, 'ok');
+            msg(`Koneksi berhasil.${r.proxyMs !== null ? ` ${hopLabel} ${r.proxyMs} ms.` : ''} Model ${r.model}${r.fallback ? ' (MODEL CADANGAN, model utama sedang bermasalah)' : ''}, format keluaran terstruktur "${r.style}", ${provName} menjawab dalam ${r.ms} ms.`, 'ok');
         } catch (e) {
             const stage1Label = st.mode === 'cloud' ? 'server' : 'proxy';
-            const where = (e.stage === 'gemini' || stage === 'gemini') && (st.mode === 'proxy' || st.mode === 'cloud') ? ' (tahap 2: Gemini)' : (stage === 'proxy' ? ` (tahap 1: ${stage1Label})` : '');
+            const where = (e.stage === 'gemini' || stage === 'gemini') && (st.mode === 'proxy' || st.mode === 'cloud') ? ` (tahap 2: ${provName})` : (stage === 'proxy' ? ` (tahap 1: ${stage1Label})` : '');
             msg(`Gagal [${e.code || 'ERROR'}]${where}: ${e.message}`, 'err');
         } finally {
             testing = false;

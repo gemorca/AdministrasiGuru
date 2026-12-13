@@ -201,7 +201,7 @@ const AIService = (() => {
     }
 
     // ---------- pengiriman ----------
-    function mapHttpError(status, json) {
+    function mapHttpError(status, json, model) {
         const e = (json && json.error) || {};
         const msg = e.message || '';
         const reason = ((e.details || []).find(d => d.reason) || {}).reason || '';
@@ -215,7 +215,10 @@ const AIService = (() => {
         }
         if (status === 401 || status === 403) return err('AUTH', { status });
         if (status === 402) return err('BILLING', { status });
-        if (status === 404) return err('BAD_REQUEST', { status, message: 'Model tidak ditemukan. Ganti nama model di Pengaturan > AI.' });
+        if (status === 404) {
+            const detail = msg ? ` (${String(msg).replace(/\s+/g, ' ').slice(0, 140)})` : '';
+            return err('BAD_REQUEST', { status, message: `Model${model ? ' "' + model + '"' : ''} tidak ditemukan${detail}. Pilih provider lalu klik "Muat daftar model" di Pengaturan > AI.` });
+        }
         if (status === 429) {
             const ri = (e.details || []).find(d => d.retryDelay);
             const sec = ri ? parseFloat(String(ri.retryDelay)) : null;
@@ -324,7 +327,7 @@ const AIService = (() => {
                 throw e;
             }
             if (res.status >= 200 && res.status < 300) return res.json;
-            const e = mapHttpError(res.status, res.json);
+            const e = mapHttpError(res.status, res.json, cfg.model || DEFAULT_MODEL);
             if (res.status === 429 && n429 < 2) {
                 const wait = e.retryAfterMs != null ? e.retryAfterMs : [2000, 4000][n429];
                 if (wait > 30000) { e.message = MESSAGES.QUOTA + ` Coba lagi sekitar ${Math.ceil(wait / 1000)} detik.`; throw e; }
