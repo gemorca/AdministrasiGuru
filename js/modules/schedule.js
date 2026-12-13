@@ -20,7 +20,7 @@
                         let cName = clsObj ? clsObj.className : '-';
                         html += `<td class="p-2 border bg-blue-50 text-center relative group transition-colors hover:bg-blue-100 cursor-pointer" onclick="openModalSchedule('${sch.id}')" title="Klik untuk edit jadwal">
                             <span class="font-bold text-blue-700 text-xs block">Kelas ${esc(cName)}</span>
-                            <button type="button" onclick="event.stopPropagation(); deleteSchedule('${sch.id}')" class="hidden group-hover:flex absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white text-[10px] w-4 h-4 rounded-full shadow-sm leading-none items-center justify-center font-bold" title="Hapus jadwal">×</button>
+                            <button type="button" onclick="event.stopPropagation(); deleteSchedule('${sch.id}')" class="hidden group-hover:block absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white text-[10px] w-4 h-4 rounded-full shadow-sm leading-none text-center font-bold" title="Hapus jadwal">×</button>
                         </td>`;
                     } else {
                         html += `<td class="p-2 border text-center text-slate-300 font-light">-</td>`;
