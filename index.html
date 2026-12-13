@@ -2199,7 +2199,6 @@
                     <div class="lg:col-span-8 bg-white p-6 border border-slate-200 rounded-lg space-y-4">
                         <label class="flex items-center gap-2 text-sm font-medium text-slate-900"><input type="checkbox" id="setAiEnabled"> Aktifkan fitur asisten AI</label>
                         <div id="aiManagedNote" class="hidden text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-md p-3">Koneksi AI telah dikonfigurasi oleh sekolah. Aktifkan fitur, centang persetujuan privasi, lalu klik Simpan.</div>
-                        <label id="aiCustomRow" class="hidden flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" id="setAiCustom" onchange="AIUI.applyConnVisibility()"> Gunakan konfigurasi proxy atau kunci API mandiri (lanjutan)</label>
                         <div id="aiConnGroup" class="space-y-3.5">
                             <div>
                                 <label class="block text-xs mb-1">Metode Koneksi</label>
@@ -2242,7 +2241,6 @@
                         </div>
                         <div class="space-y-2 pt-1 border-t border-slate-100">
                             <label class="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" id="setAiPrivacy" class="mt-0.5"> <span>Saya memahami bahwa permintaan AI diproses oleh Google Gemini dan identitas siswa dianonimkan menjadi kode sebelum dikirim.</span></label>
-                            <label class="flex items-start gap-2 text-xs text-slate-500"><input type="checkbox" id="setAiAllowNames" class="mt-0.5"> <span>Izinkan pengiriman nama asli siswa (tidak disarankan).</span></label>
                             <label class="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" id="setAiTerse" class="mt-0.5"> <span>Gunakan gaya ringkas (hemat kuota token) untuk tafsiran analisis ulangan &amp; rekomendasi tindak lanjut.</span></label>
                         </div>
                         <div id="aiStatusMsg" class="hidden"></div>

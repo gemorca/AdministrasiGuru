@@ -125,7 +125,6 @@ const AIUI = (() => {
     function applyConnVisibility() {
         const cloud = isCloud();
         if (cloud) {
-            $('aiCustomRow').classList.add('hidden');
             $('aiConnGroup').classList.add('hidden');
             $('aiClearBtn').classList.add('hidden');
             $('aiManagedNote').innerText = 'Koneksi AI terhubung lewat server sekolah menggunakan sesi login Anda. Anda tidak perlu mengisi URL atau kunci API. Cukup aktifkan AI, setujui privasi, lalu Simpan.';
@@ -134,8 +133,7 @@ const AIUI = (() => {
         }
         $('aiManagedNote').innerText = 'Koneksi AI sudah diatur oleh admin sekolah. Anda tidak perlu mengisi URL atau token. Cukup aktifkan AI, setujui privasi, lalu Simpan.';
         const shared = hasShared();
-        const custom = shared ? $('setAiCustom').checked : true;
-        $('aiCustomRow').classList.toggle('hidden', !shared);
+        const custom = !shared;
         $('aiManagedNote').classList.toggle('hidden', !(shared && !custom));
         $('aiConnGroup').classList.toggle('hidden', shared && !custom);
         const direct = $('setAiMode').value === 'direct';
@@ -158,14 +156,12 @@ const AIUI = (() => {
         if (!$('setAiMode')) return;
         const c = cfg();
         $('setAiEnabled').checked = !!c.enabled;
-        $('setAiCustom').checked = !!c.custom;
         $('setAiMode').value = c.mode === 'direct' ? 'direct' : 'proxy';
         $('setAiProxyUrl').value = c.proxyUrl || '';
         const eff = effectiveConfig();
         fillSelect('setAiModelSelect', 'setAiModel', eff.model || AIService.DEFAULT_MODEL, false);
         fillSelect('setAiFallbackSelect', 'setAiFallback', eff.fallbackModel || '', true);
         $('aiModelNote').innerText = '';
-        $('setAiAllowNames').checked = !!c.allowNames;
         $('setAiTerse').checked = !!c.styleTerse;
         $('setAiPrivacy').checked = !!c.privacyAckAt;
         const s = $('setAiSecret');
@@ -184,7 +180,7 @@ const AIUI = (() => {
         const c = cfg();
         const cloud = isCloud();
         const shared = hasShared();
-        const custom = cloud ? false : (shared ? $('setAiCustom').checked : true);
+        const custom = cloud ? false : !shared;
         const managedNow = cloud || (shared && !custom);
         const mode = $('setAiMode').value === 'direct' ? 'direct' : 'proxy';
         const proxyUrl = $('setAiProxyUrl').value.trim();
@@ -217,7 +213,7 @@ const AIUI = (() => {
         c.custom = custom;
         c.model = model; c.fallbackModel = fallback; c.modelChosen = true; c.touched = true;
         c.enabled = enabled;
-        c.allowNames = $('setAiAllowNames').checked;
+        c.allowNames = false;
         c.styleTerse = $('setAiTerse').checked;
         if (privacy && !c.privacyAckAt) c.privacyAckAt = new Date().toISOString();
         if (!privacy) c.privacyAckAt = null;
