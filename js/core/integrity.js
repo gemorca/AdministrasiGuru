@@ -1,13 +1,3 @@
-/**
- * Integritas relasi antar data.
- *
- * Aplikasi menyimpan data sebagai daftar datar (allStudents, allScores, dst.).
- * Menghapus induk tanpa membersihkan turunan meninggalkan data yatim.
- * Modul ini: (1) menghitung turunan sebelum dihapus agar bisa ditampilkan di konfirmasi,
- * (2) menghapus berantai, (3) audit data yatim.
- *
- * Bergantung pada variabel global all* dari js/app/state.js (dibaca saat dipanggil).
- */
 const Integrity = (() => {
     const ids = arr => new Set(arr);
 
@@ -21,7 +11,6 @@ const Integrity = (() => {
         return ' Data terkait yang ikut terhapus permanen: ' + list.map(p => `${p.n} ${p.label}`).join(', ') + '.';
     }
 
-    // ---------- Siswa ----------
     function studentDeps(id) {
         return [
             { label: 'absensi', n: allAttendance.filter(a => a.studentId === id).length },
@@ -49,7 +38,6 @@ const Integrity = (() => {
         allRaporDescriptions = allRaporDescriptions.filter(d => d.studentId !== id);
     }
 
-    // ---------- Wali ----------
     function guardianDeps(id) {
         return [{ label: 'catatan komunikasi', n: allCommunications.filter(c => c.guardianId === id).length }];
     }
@@ -58,7 +46,6 @@ const Integrity = (() => {
         allCommunications = allCommunications.filter(c => c.guardianId !== id);
     }
 
-    // ---------- Kelas ----------
     function classDeps(classId) {
         const stu = ids(allStudents.filter(s => s.classId === classId).map(s => s.id));
         const mtg = ids(allMeetings.filter(m => m.classId === classId).map(m => m.id));
@@ -108,18 +95,16 @@ const Integrity = (() => {
         classes = classes.filter(c => c.classId !== classId);
     }
 
-    // ---------- Butir Bank Soal (dipakai paket asesmen) ----------
     function questionDeps(id) {
         return [{ label: 'paket asesmen memuat soal ini', n: allAssessmentPkgs.filter(p => (p.questionIds || []).includes(id)).length }];
     }
-    /** Hapus butir; id-nya dicabut dari semua paket. Paket yang menjadi kosong ikut dihapus. */
+
     function cascadeQuestion(id) {
         allQuestions = allQuestions.filter(q => q.id !== id);
         allAssessmentPkgs.forEach(p => { p.questionIds = (p.questionIds || []).filter(x => x !== id); });
         allAssessmentPkgs = allAssessmentPkgs.filter(p => (p.questionIds || []).length > 0);
     }
 
-    // ---------- CP / TP (referensi lemah: dilepas, bukan dihapus) ----------
     function cpTpIds(cpId) { return ids(allTP.filter(t => t.cpId === cpId).map(t => t.tpId)); }
     function cpDeps(cpId) {
         const tp = cpTpIds(cpId);
@@ -143,8 +128,6 @@ const Integrity = (() => {
         allTP = allTP.filter(t => t.cpId !== cpId);
     }
 
-    // ---------- Audit ----------
-    /** Mengembalikan daftar data yatim tanpa mengubah apa pun. */
     function audit() {
         const stu = ids(allStudents.map(s => s.id));
         const cls = ids(classes.map(c => c.classId));

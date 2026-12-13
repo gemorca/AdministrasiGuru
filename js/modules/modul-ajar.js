@@ -1,14 +1,9 @@
-// js/modules/modul-ajar.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
-        // -------------------------------------------------------------
-
         function renderGeneratorTab() {
             let sel = document.getElementById('genTpSelect');
             if (sel) sel.innerHTML = tpList.map(t => `<option value="${t.tpId}">${esc(t.code)}: ${esc(t.description.substring(0,60))}...</option>`).join('');
             renderSavedModul();
         }
 
-        // ---------- Modul ajar tersimpan ----------
         let lastGeneratedModul = null;
         let editingModulId = null;
 
@@ -163,7 +158,6 @@
             });
         }
 
-        // ---------- Modul ajar dari Gemini ----------
         const mjNl = t => esc(t).replace(/\n/g, '<br>');
         const mjGS = t => esc(t).replace(/\b(Guru|Siswa):/g, '<b>$1:</b>').replace(/\n/g, '<br>');
 

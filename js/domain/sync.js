@@ -1,11 +1,3 @@
-/**
- * Logika murni sinkronisasi multi-guru (tanpa DOM, tanpa Store, tanpa jaringan).
- * Dapat diuji penuh di Node.js.
- *
- * Pembagian kepemilikan tabel:
- *   - Data sekolah (SHARED_TABLES): g_per, g_cls, g_stu -> ownerId = null, hanya admin boleh tulis.
- *   - Data guru (TEACHER_TABLES): seluruh tabel lain termasuk g_set -> ownerId = userId.
- */
 const SyncDomain = (() => {
     const SHARED_TABLES = ['g_per', 'g_cls', 'g_stu'];
     const TEACHER_LIST_TABLES = [
@@ -49,10 +41,6 @@ const SyncDomain = (() => {
         return `${item.tbl}:${item.id}`;
     }
 
-    /**
-     * Menggabungkan perubahan baru ke antrean yang sudah ada.
-     * Perubahan pada (tbl, id) yang sama disatukan menjadi versi terbaru agar hemat permintaan.
-     */
     function coalesceQueue(existingQueue, incomingChanges) {
         const out = (existingQueue || []).map(clone);
         const idxByKey = new Map();
@@ -78,13 +66,6 @@ const SyncDomain = (() => {
         return out;
     }
 
-    /**
-     * Menerapkan baris hasil pull_records pada satu tabel daftar lokal.
-     * Aturan:
-     *   - Data yang masih berada di antrean lokal (pendingIds) menang secara lokal (tidak ditimpa).
-     *   - Tombstone (deleted = true) menghapus record dari daftar lokal.
-     *   - Baris aktif menyisipkan atau memperbarui record dengan mempertahankan cap waktu server.
-     */
     function applyPullToList(localList, remoteRows, pendingIds, tbl) {
         const pending = pendingIds instanceof Set ? pendingIds : new Set(pendingIds || []);
         const out = Array.isArray(localList) ? localList.map(clone) : [];
@@ -102,7 +83,7 @@ const SyncDomain = (() => {
         for (const row of (remoteRows || [])) {
             if (!row || row.tbl !== tbl || !row.id) continue;
             const id = String(row.id);
-            if (pending.has(id)) continue; // Data pending menang lokal
+            if (pending.has(id)) continue;
 
             if (row.deleted) {
                 if (idxMap.has(id)) {
@@ -134,10 +115,6 @@ const SyncDomain = (() => {
         return { list: out, changed };
     }
 
-    /**
-     * Menerapkan baris hasil pull_records pada objek pengaturan (g_set).
-     * Mengembalikan { value, changed }.
-     */
     function applyPullToObject(localObj, remoteRows, pendingIds, tbl) {
         const pending = pendingIds instanceof Set ? pendingIds : new Set(pendingIds || []);
         if (pending.has(SETTINGS_RECORD_ID)) return { value: clone(localObj || {}), changed: false };
@@ -156,10 +133,6 @@ const SyncDomain = (() => {
         return { value: next, changed };
     }
 
-    /**
-     * Membangun daftar antrean awal (enqueueAll) untuk mengunggah data lokal lama saat koneksi pertama.
-     * Admin mengunggah semua tabel (sekolah + milik admin); guru hanya mengunggah tabel milik guru.
-     */
     function buildInitialChanges(snapshotByTable, { userId, role, now } = {}) {
         const ts = now || new Date().toISOString();
         const items = [];
@@ -195,7 +168,6 @@ const SyncDomain = (() => {
         return items;
     }
 
-    /** Kursor tarik memakai tumpang tindih agar transaksi konkuren di Postgres tidak terlewat. */
     function pullFromCursor(cursor, overlap = CURSOR_OVERLAP) {
         const c = Number(cursor) || 0;
         const ov = Math.max(0, Number(overlap) || 0);

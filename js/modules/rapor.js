@@ -1,5 +1,3 @@
-// js/modules/rapor.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function initRaporModule() {
             let sel = document.getElementById('raporStudentSelect');
             if (sel) {
@@ -30,7 +28,7 @@
             document.getElementById('rpPrincipal').innerText = settings.principal;
             let elRpNipPri = document.getElementById('rpNipPrincipal');
             if(elRpNipPri) elRpNipPri.innerText = settings.nipPrincipal || '-';
-            
+
             document.getElementById('rpTeacher').innerText = settings.teacher;
             let elRpNipTea = document.getElementById('rpNipTeacher');
             if(elRpNipTea) elRpNipTea.innerText = settings.nipTeacher || '-';
@@ -113,13 +111,11 @@
             });
         }
 
-        // ---------- Data bersama untuk fitur AI Tahap 5 (rapor, laporan wali, surat) ----------
         function tpScoreOf(stId, tpId) {
             let v = assessments.filter(a => a.tpId === tpId).map(a => scoreOf(stId, a.id)).filter(x => x !== null);
             return v.length ? Grading.round1(Grading.avg(v)) : null;
         }
 
-        /** Fakta satu siswa (tanpa nama) untuk prompt. Semua angka dihitung di sini, bukan oleh AI. */
         function aiFactsOf(stId) {
             let r = calcFinalScore(stId), att = calcAttStats(stId), kktp = Grading.config(settings).kktp;
             let seq = assessments.filter(a => a.type === 'Formatif' || a.type === 'Sumatif')

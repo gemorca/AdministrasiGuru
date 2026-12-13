@@ -1,9 +1,5 @@
-/**
- * Antarmuka pengaturan AI + penjaga kesiapan fitur AI.
- * Rahasia (API key / token proxy) tidak pernah ditampilkan kembali di layar, log, backup, atau URL.
- */
 const AIUI = (() => {
-    // Diaktifkan di Tahap 3, setelah fitur AI benar-benar tersambung ke Gemini.
+
     const HIDE_WHEN_OFF = true;
     const MODEL_RE = /^gemini-[a-z0-9][a-z0-9.\-]{0,60}$/;
     const OPENROUTER_RE = /^openrouter\/[a-z0-9][a-z0-9._\-\/:]{1,100}$/i;
@@ -16,8 +12,6 @@ const AIUI = (() => {
 
     function cfg() { return settings.ai; }
 
-    // ---------- konfigurasi bersama (app-config.js) & mode cloud ----------
-    // Mode "cloud" lama (Supabase + /api/gemini) sudah dihapus. Login Spreadsheet memakai jalur proxy Apps Script.
     function isCloud() { return false; }
     function sessionMode() { return typeof Cloud !== 'undefined' && !!Cloud.enabled && typeof Auth !== 'undefined'; }
     function sharedCfg() {
@@ -25,9 +19,9 @@ const AIUI = (() => {
         const a = c.ai || {};
         return sessionMode() ? { ...a, proxyUrl: a.proxyUrl || c.sheetsUrl || '' } : a;
     }
-    /** Tersedia konfigurasi bersama (URL proxy; token app-config ATAU sesi login Spreadsheet). */
+
     function hasShared() { const m = sharedCfg(); return !!(m.proxyUrl && (m.token || sessionMode())); }
-    /** Dipakai bila mode cloud aktif ATAU ada konfigurasi bersama dan guru tidak memilih pengaturan sendiri. */
+
     function isManaged() { return isCloud() || (hasShared() && !cfg().custom); }
     function effectiveConfig() {
         const c = cfg();
@@ -46,7 +40,6 @@ const AIUI = (() => {
         return sessionMode() && !sharedCfg().token ? 'session:' + Auth.sessionToken() : sharedCfg().token;
     }
 
-    // ---------- pilihan model ----------
     const MODEL_CHOICES = [
         { id: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash: seimbang (disarankan)' },
         { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite: hemat dan cepat' },
@@ -81,6 +74,12 @@ const AIUI = (() => {
         const custom = $(sel).value === '__custom__';
         txt.classList.toggle('hidden', !custom);
         if (custom) txt.focus();
+        const eff = effectiveConfig();
+        const curMain = readModel('setAiModelSelect', 'setAiModel');
+        const curFb = readModel('setAiFallbackSelect', 'setAiFallback');
+        if (curMain !== (eff.model || '') || curFb !== (eff.fallbackModel || '')) {
+            msg('Pilihan model berubah. Klik "Simpan Pengaturan AI" di bawah agar perubahan ini benar-benar dipakai.', 'info');
+        }
     }
     function readModel(selId, txtId) {
         const v = $(selId).value;
@@ -125,7 +124,6 @@ const AIUI = (() => {
         el.classList.remove('hidden');
     }
 
-    /** Tampilkan/sembunyikan kolom koneksi sesuai mode, konfigurasi bersama, dan mode cloud. */
     function applyConnVisibility() {
         const cloud = isCloud();
         if (cloud) {
@@ -175,8 +173,10 @@ const AIUI = (() => {
         refreshUsage();
         applyVisibility();
         const st = AIService.status();
-        if (st.ready && c.lastTestOk) msg('Terhubung. Uji koneksi terakhir berhasil: ' + new Date(c.lastTestOk).toLocaleString('id-ID') + '.', 'ok');
-        else if (st.ready) msg('Pengaturan sudah lengkap, tetapi koneksi BELUM diuji. Tekan "Uji Koneksi" untuk memastikan benar-benar tersambung.', 'info');
+        const effModel = eff.model || AIService.DEFAULT_MODEL;
+        const fbLabel = eff.fallbackModel ? ` · Cadangan: ${eff.fallbackModel}` : '';
+        if (st.ready && c.lastTestOk) msg(`Terhubung (${effModel}${fbLabel}). Uji koneksi terakhir berhasil: ${new Date(c.lastTestOk).toLocaleString('id-ID')}.`, 'ok');
+        else if (st.ready) msg(`Pengaturan siap (${effModel}${fbLabel}), tetapi koneksi BELUM diuji. Tekan "Uji Koneksi" untuk memastikan tersambung.`, 'info');
         else msg(st.enabled ? 'Fitur AI aktif tetapi pengaturan belum lengkap atau privasi belum disetujui.' : 'Fitur AI sedang dimatikan.', 'info');
     }
 
@@ -234,6 +234,12 @@ const AIUI = (() => {
     let testing = false;
     async function test() {
         if (testing) return;
+        const eff = effectiveConfig();
+        const uiMain = readModel('setAiModelSelect', 'setAiModel');
+        const uiFb = readModel('setAiFallbackSelect', 'setAiFallback');
+        if (uiMain !== (eff.model || '') || uiFb !== (eff.fallbackModel || '')) {
+            if (!save()) return;
+        }
         const st = AIService.status();
         if (!st.enabled || !st.configured || !st.privacyAck) {
             msg('Simpan pengaturan dulu dengan AI diaktifkan, terisi lengkap, dan privasi disetujui.', 'err');
@@ -273,7 +279,6 @@ const AIUI = (() => {
         msg('Kunci/token dihapus dari browser ini dan fitur AI dimatikan.', 'ok');
     }
 
-    /** Dipanggil setiap fitur AI sebelum mengirim permintaan. true = boleh lanjut. */
     function ensureReady() {
         const s = AIService.status();
         if (!s.enabled || !s.configured) {
@@ -299,8 +304,6 @@ const AIUI = (() => {
         document.querySelectorAll('[data-ai]').forEach(el => el.classList.toggle('hidden', !on));
     }
 
-    // ---------- pembantu untuk fitur AI ----------
-    /** Anonimisasi: kode untuk seluruh siswa dan wali yang ada di aplikasi. */
     function pii() { return Anonymizer.create({ students: allStudents, guardians: allGuardians }); }
 
     function fail(e) {
@@ -355,7 +358,7 @@ const AIUI = (() => {
         };
 
         const timer = setInterval(() => {
-            // Gerak asimtotis mendekati 94% selama menunggu respons jaringan
+
             const step = pct < 30 ? 4.2 : pct < 60 ? 2.4 : pct < 82 ? 1.1 : 0.35;
             const next = Math.min(94, pct + step);
             let stText = null;
@@ -382,11 +385,6 @@ const AIUI = (() => {
         };
     }
 
-    /**
-     * Menjalankan tugas AI pada sebuah tombol: tombol berubah menjadi "klik untuk batal" selama berjalan
-     * dan menampilkan progress bar berjalan di bawah tombol hingga selesai.
-     * fn(signal) -> Promise. Galat ditampilkan; pembatalan dilaporkan singkat.
-     */
     async function run(btn, busyText, fn) {
         if (btn._aiCtl) { btn._aiCtl.abort(); return null; }
         const ctl = new AbortController();
@@ -413,9 +411,8 @@ const AIUI = (() => {
         }
     }
 
-    // ---------- tinjauan draf (pilih butir lalu simpan) ----------
     let reviewState = null;
-    /** items: array HTML (sudah di-escape pemanggil). onSave(indeksTerpilih[]). */
+
     function review({ title, info, items, saveLabel, onSave }) {
         reviewState = { onSave };
         $('aiReviewTitle').innerText = title;
@@ -444,7 +441,7 @@ const AIUI = (() => {
             config: effectiveConfig, secret: effectiveSecret, cloud: cloudProvider,
             onStyleResolved: s => { cfg().styleResolved = s; saveAllData(); }
         });
-        // Konfigurasi bersama / mode cloud: AI aktif otomatis untuk guru yang belum pernah mengubah pengaturan.
+
         if (isManaged() && !cfg().touched && !cfg().enabled) { cfg().enabled = true; saveAllData(); }
     }
 

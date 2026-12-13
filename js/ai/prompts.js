@@ -1,7 +1,3 @@
-/**
- * Prompt dasar bersama untuk semua fitur AI. Prompt per fitur ditambahkan pada Tahap 3-5.
- * Aturan di sini wajib berlaku di setiap permintaan.
- */
 const Prompts = (() => {
     const BASE_SYSTEM = [
         'Anda adalah asisten administrasi guru untuk Kurikulum Merdeka di Indonesia.',
@@ -12,9 +8,6 @@ const Prompts = (() => {
         'Bila diminta JSON, kembalikan JSON valid saja tanpa teks pembuka, penutup, atau pagar kode.'
     ].join('\n');
 
-    // Adaptasi skill "caveman" tingkat LITE untuk Bahasa Indonesia. Hanya untuk fitur internal guru
-    // (tafsiran ulangan, rekomendasi tindak lanjut). TIDAK dipakai untuk dokumen yang dibaca siswa,
-    // orang tua, atau kepala sekolah (modul, soal, rapor, surat).
     const TERSE = [
         'Gaya jawaban ringkas (tingkat lite): langsung ke inti, tanpa basa-basi, tanpa pengulangan, tanpa kata pengisi.',
         'Kalimat pendek (maksimal 20 kata), tetap lengkap dan sopan. Satu istilah untuk satu hal.',

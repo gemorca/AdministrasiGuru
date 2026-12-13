@@ -1,21 +1,9 @@
-/**
- * Backup v2 (murni, tanpa DOM dan tanpa penyimpanan). Dapat diuji di Node.
- *
- *  - build: paket berversi skema (schemaVersion 2) dengan jumlah record per tabel (counts).
- *  - parse: membaca teks backup, memeriksa format, versi, dan kelengkapan. Backup lama (tanpa
- *    schemaVersion, "backupVersion" 19.0) dibaca sebagai skema 1 dan tetap dapat dipulihkan.
- *  - merge: mode gabung. Per record (kunci identitas): record baru ditambah, record yang sudah ada
- *    hanya diganti bila updatedAt di backup lebih baru. Data saat ini tidak pernah dihapus.
- *  - due: pengingat backup (bawaan 7 hari).
- * Nama bidang tabel sengaja sama dengan backup lama agar kompatibel.
- */
 const Backup = (() => {
     const APP_NAME = 'Sistem Administrasi Guru';
     const SCHEMA_VERSION = 2;
     const BACKUP_VERSION = '20.0';
     const REMIND_DAYS = 7;
 
-    // field = nama di berkas; id = bidang identitas; 'testId|studentId' untuk nilai ulangan (tanpa id).
     const TABLES = [
         { field: 'periods', id: 'id' }, { field: 'classes', id: 'classId' }, { field: 'students', id: 'id' },
         { field: 'meetings', id: 'id' }, { field: 'attendance', id: 'id' }, { field: 'assessments', id: 'id' },
@@ -37,7 +25,7 @@ const Backup = (() => {
 
     function build({ settings, tables, now }) {
         const out = { appName: APP_NAME, backupVersion: BACKUP_VERSION, schemaVersion: SCHEMA_VERSION, createdAt: (now || new Date()).toISOString() };
-        const s = { ...(settings || {}) }; delete s.ai;           // pengaturan AI dan kuncinya tidak ikut backup
+        const s = { ...(settings || {}) }; delete s.ai;
         out.settings = s;
         const counts = {};
         for (const t of TABLES) {
@@ -77,14 +65,12 @@ const Backup = (() => {
         return res;
     }
 
-    /** Ambil tabel dari backup sebagai objek { field: [] } (bidang yang tidak ada menjadi daftar kosong). */
     function tablesOf(d) {
         const out = {};
         for (const t of TABLES) out[t.field] = Array.isArray(d[t.field]) ? d[t.field] : [];
         return out;
     }
 
-    /** Gabungkan. Kembalian: { tables, stats: { added, updated, kept, byTable } }. Tidak mengubah masukan. */
     function merge(current, incoming) {
         const tables = {}; const stats = { added: 0, updated: 0, kept: 0, byTable: {} };
         for (const t of TABLES) {
@@ -105,7 +91,6 @@ const Backup = (() => {
         return { tables, stats };
     }
 
-    /** Pengingat: due bila belum pernah backup padahal ada data, atau sudah >= REMIND_DAYS hari. */
     function due(lastIso, now, hasData, days) {
         const lim = days || REMIND_DAYS;
         const last = lastIso ? Date.parse(lastIso) : NaN;

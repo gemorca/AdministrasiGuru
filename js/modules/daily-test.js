@@ -1,10 +1,7 @@
-// js/modules/daily-test.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
-        // --- ANALISIS ULANGAN HARIAN ---
         function renderDailyTestList() {
             let tbody = document.getElementById('dailyTestListBody');
             if(!tbody) return;
-            
+
             document.getElementById('dailyTestDetailArea').classList.add('hidden');
             document.getElementById('dailyTestListContainer').classList.remove('hidden');
 
@@ -12,7 +9,7 @@
                 let isNumeric = ['PGK', 'IS', 'MJD', 'UR'].includes(dt.type);
                 let dtSc = dailyScores.filter(s => s.testId === dt.id);
                 let totalNilai = 0, tuntasCount = 0;
-                
+
                 let mk = dt.masterKey || Array(dt.qCount).fill('');
                 let totalMaxScore = 0;
                 if(isNumeric) {
@@ -110,7 +107,7 @@
                 showModal("Sukses", "Analisis Ulangan Harian berhasil diperbarui.", "✅");
                 return;
             }
-            
+
             let newId = genId('DT');
             let defMaster = Array(qCount).fill('');
             if(['PGK', 'IS', 'MJD', 'UR'].includes(type)) {
@@ -118,7 +115,7 @@
             }
 
             allDailyTests.push({ id: newId, periodId: activePeriodId, classId: activeClassId, topic, date, qCount, type, masterKey: defMaster });
-            
+
             students.forEach(st => {
                 allDailyScores.push({
                     testId: newId,
@@ -176,9 +173,9 @@
         function openDailyTestDetail(id) {
             let dt = dailyTests.find(d => d.id === id);
             if(!dt) return;
-            
+
             if(!dt.masterKey) dt.masterKey = Array(dt.qCount).fill('');
-            
+
             let syncNeeded = false;
             students.forEach(st => {
                 if(!allDailyScores.find(s => s.testId === id && s.studentId === st.id)) {
@@ -206,7 +203,7 @@
             document.getElementById('dailyTestListContainer').classList.add('hidden');
             let container = document.getElementById('dailyTestDetailArea');
             container.classList.remove('hidden');
-            
+
             let html = `
                 <div class="flex justify-between items-center border-b pb-4 mb-2 no-print">
                     <div>
@@ -219,7 +216,7 @@
                         <button onclick="printReport('view-daily-analysis', 'ANALISIS BUTIR SOAL ULANGAN HARIAN')" class="btn btn-dark btn-sm">Cetak Analisis</button>
                     </div>
                 </div>
-                
+
                 <div class="hidden print:block text-center mb-6">
                     <h3 class="font-bold text-lg uppercase">Analisis Butir Soal Ulangan Harian</h3>
                     <p class="text-xs font-bold mt-1">Topik: ${esc(dt.topic)} &nbsp;|&nbsp; Tanggal: ${dt.date}</p>
@@ -253,7 +250,7 @@
                             ${students.map(st => {
                                 let stScore = dailyScores.find(s => s.studentId === st.id);
                                 let ans = stScore ? stScore.answers : Array(dt.qCount).fill('');
-                                
+
                                 let stScoreVal = 0;
                                 ans.forEach((val, i) => {
                                     if(isNumeric) {
@@ -262,11 +259,11 @@
                                         if(dt.masterKey[i] && String(val).toUpperCase() === String(dt.masterKey[i]).toUpperCase()) stScoreVal++;
                                     }
                                 });
-                                
+
                                 let nilai = Math.round((stScoreVal / totalMaxScore) * 100);
                                 if(isNaN(nilai)) nilai = 0;
                                 let tuntas = nilai >= settings.kktp;
-                                
+
                                 return `
                                 <tr class="hover:bg-slate-50 border-b border-slate-200">
                                     <td class="border border-slate-300 p-2 text-left font-semibold text-slate-700 truncate">${esc(st.name)}</td>
@@ -278,10 +275,10 @@
                                                 isCorrect = dt.masterKey[qIdx] && String(val).toUpperCase() === String(dt.masterKey[qIdx]).toUpperCase();
                                                 textColor = isCorrect ? 'text-emerald-600' : 'text-red-500';
                                             } else {
-                                                textColor = 'text-blue-700'; 
+                                                textColor = 'text-blue-700';
                                             }
                                         }
-                                        
+
                                         let displayVal = val;
                                         return `
                                         <td class="border border-slate-300 p-1 align-middle">
@@ -306,8 +303,6 @@
             renderItemAnalysis(dt.id);
         }
 
-        // ---------- Analisis butir (tingkat kesukaran, daya pembeda, pengecoh) ----------
-        // Perhitungan ada di js/domain/itemAnalysis.js. Deterministik: data sama selalu hasil sama.
         function renderItemAnalysis(testId) {
             let box = document.getElementById('itemAnalysisBox');
             let dt = dailyTests.find(d => d.id === testId);
@@ -366,7 +361,7 @@
                 dt.masterKey[qIdx] = val.toUpperCase();
                 saveAllData();
                 loadActiveContextData();
-                openDailyTestDetail(testId); 
+                openDailyTestDetail(testId);
             }
         }
 
@@ -375,19 +370,19 @@
             let stId = el.getAttribute('data-st');
             let qIdx = parseInt(el.getAttribute('data-q'));
             let val = el.value.toUpperCase();
-            
+
             let dt = dailyTests.find(d => d.id === testId);
             let isNumeric = dt && ['PGK', 'IS', 'MJD', 'UR'].includes(dt.type);
-            
+
             if(isNumeric) {
-                 val = el.value; 
+                 val = el.value;
             }
             el.value = val;
-            
+
             let stScore = allDailyScores.find(s => s.testId === testId && s.studentId === stId);
             if(stScore) stScore.answers[qIdx] = val;
             saveAllData();
-            
+
             let mk = dt.masterKey || Array(dt.qCount).fill('');
             let totalMaxScore = 0;
             if(isNumeric) {
@@ -405,18 +400,18 @@
                     if(dt.masterKey[i] && String(ans).toUpperCase() === String(dt.masterKey[i]).toUpperCase()) stScoreVal++;
                 }
             });
-            
+
             let nilai = Math.round((stScoreVal / totalMaxScore) * 100);
             if(isNaN(nilai)) nilai = 0;
             let tuntas = nilai >= settings.kktp;
-            
+
             document.getElementById(`dt_benar_${stId}`).innerText = stScoreVal;
             document.getElementById(`dt_nilai_${stId}`).innerText = nilai;
-            
+
             let elTuntas = document.getElementById(`dt_tuntas_${stId}`);
             elTuntas.innerText = tuntas ? 'Tuntas' : 'Belum';
             elTuntas.className = `border border-slate-300 p-2 font-bold ${tuntas ? 'text-emerald-600' : 'text-red-600'}`;
-            
+
             let textColor = 'text-slate-800';
             if(val !== '') {
                 if(!isNumeric) {
@@ -427,27 +422,27 @@
                 }
             }
             el.className = `dt-cell-input ${textColor} bg-white border border-slate-200 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 print:hidden`;
-            
+
             el.nextElementSibling.innerText = val || '-';
             el.nextElementSibling.className = `hidden print:inline font-mono ${textColor}`;
 
             calculateDTFoot(testId, dt.qCount);
             renderItemAnalysis(testId);
         }
-        
+
         function calculateDTFoot(testId, qCount) {
             let foot = document.getElementById('dtFoot');
             if(!foot) return;
-            
+
             let dt = dailyTests.find(d => d.id === testId);
             let isNumeric = dt && ['PGK', 'IS', 'MJD', 'UR'].includes(dt.type);
             let mk = dt.masterKey || Array(qCount).fill('');
             let dtScores = allDailyScores.filter(s => s.testId === testId && students.find(st => st.id === s.studentId));
             let totalSiswa = students.length;
-            
+
             let row1Title = isNumeric ? "Total Skor Klasikal" : "Jml Menjawab Benar";
             let row2Title = isNumeric ? "Rata-rata Skor Butir" : "Daya Serap Butir (%)";
-            
+
             let html = `<tr><td class="border border-slate-300 p-2 text-right">${row1Title}</td>`;
             for(let i=0; i<qCount; i++) {
                 let sum = 0;
@@ -461,7 +456,7 @@
                 html += `<td class="border border-slate-300 p-1.5">${isNumeric ? (Math.round(sum*10)/10) : sum}</td>`;
             }
             html += `<td class="border border-slate-300 p-2 bg-slate-100" colspan="3"></td></tr>`;
-            
+
             html += `<tr><td class="border border-slate-300 p-2 text-right text-blue-800">${row2Title}</td>`;
             for(let i=0; i<qCount; i++) {
                 let sum = 0;
@@ -472,7 +467,7 @@
                         if(mk[i] && String(s.answers[i]).toUpperCase() === String(mk[i]).toUpperCase()) sum++;
                     }
                 });
-                
+
                 if (isNumeric) {
                     let avgScore = totalSiswa ? (Math.round((sum/totalSiswa)*10)/10) : 0;
                     let maxS = parseFloat(mk[i]) || 1;
@@ -487,12 +482,10 @@
                 }
             }
             html += `<td class="border border-slate-300 p-2 bg-slate-100" colspan="3"></td></tr>`;
-            
+
             foot.innerHTML = html;
         }
 
-
-        // ---------- Tafsiran AI atas analisis butir (angka tetap dari kode) ----------
         async function interpretItemAnalysis(testId) {
             let dt = dailyTests.find(d => d.id === testId);
             if (!dt) return;
@@ -502,7 +495,7 @@
             if (!stats.items.length) { showModal("Peringatan", "Isi kunci/skor maksimal dan jawaban siswa terlebih dahulu.", "⚠️"); return; }
             if (!AIUI.ensureReady()) return;
             let btn = document.getElementById('btnInterpretItems');
-            // Hanya statistik butir yang dikirim: tidak ada nama atau jawaban per siswa.
+
             let d = await AIUI.run(btn, 'AI menafsirkan', async (signal) => {
                 const pii = AIUI.pii();
                 const tp = dt.tpId ? tpList.find(t => t.tpId === dt.tpId) : null;

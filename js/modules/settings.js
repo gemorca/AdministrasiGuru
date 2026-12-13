@@ -1,16 +1,14 @@
-// js/modules/settings.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function renderSettings() {
             let sSch = document.getElementById('setSchool');
             if(sSch) sSch.value = settings.school || '';
             let sSub = document.getElementById('setSubject');
             if(sSub) sSub.value = settings.subject || '';
-            
+
             let sAcy = document.getElementById('setAcademicYear');
             if(sAcy) sAcy.value = settings.academicYear || '';
             let sSem = document.getElementById('setSemester');
             if(sSem) sSem.value = settings.semester || 'GENAP';
-            
+
             let sTea = document.getElementById('setTeacher');
             if(sTea) sTea.value = settings.teacher || '';
             let sNipTea = document.getElementById('setNipTeacher');
@@ -21,7 +19,7 @@
             if(sPhn) sPhn.value = settings.phoneTeacher || '';
             let sFas = document.getElementById('setFase');
             if(sFas) sFas.value = settings.fase || 'D';
-            
+
             let sPri = document.getElementById('setPrincipal');
             if(sPri) sPri.value = settings.principal || '';
             let sNipPri = document.getElementById('setNipPrincipal');
@@ -31,7 +29,6 @@
             if (typeof Auth !== 'undefined') Auth.renderSettingsExtras();
         }
 
-        // ---------- Pengaturan penilaian ----------
         const GRADING_FIELDS = {
             kktp: 'setKktp', wForm: 'setWForm', wSum: 'setWSum', wUts: 'setWUts', wUas: 'setWUas',
             attMin: 'setAttMin', predA: 'setPredA', predB: 'setPredB', predC: 'setPredC'
@@ -109,7 +106,6 @@
                 let sNipPri = document.getElementById('setNipPrincipal');
                 if(sNipPri) settings.nipPrincipal = sNipPri.value;
 
-                // Sinkronisasi dengan Data Periode Aktif agar UI Header & Sidebar (serta guru lain di mode cloud) berubah
                 let activePeriod = periods.find(p => p.id === activePeriodId);
                 if (activePeriod) {
                     activePeriod.year = settings.academicYear;

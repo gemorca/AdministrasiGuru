@@ -4,23 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistem Administrasi Guru Terpadu</title>
-    <!-- CSS: Tailwind statis (hasil build) + gaya responsif mobile/tablet/desktop -->
+
     <link rel="stylesheet" href="css/tailwind.css">
     <link rel="stylesheet" href="css/style.css">
-    <!-- Chart.js CDN -->
+
     <script src="vendor/chart.umd.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/chart.js&quot;><\/script>')"></script>
-    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        .view-section { display: none; }
+    <style>        .view-section { display: none; }
         .view-section.active { display: block; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f3f4f6; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        
+
         @media print {
             aside, header, .no-print, button, .chart-container, nav { display: none !important; }
             main { padding: 0 !important; margin: 0 !important; background: white !important; overflow: visible !important; height: auto !important; width: 100% !important; }
@@ -34,16 +33,15 @@
             @page { size: A4 portrait; margin: 1.5cm; }
         }
         .print-header { display: none; }
-    </style>
+</style>
 </head>
 <body class="text-slate-800 flex h-screen overflow-hidden bg-slate-50">
     <a href="#mainContainer" class="skip-link no-print">Lewati ke Konten Utama</a>
     <div id="toastContainer" class="no-print" aria-live="polite"></div>
 
-    <!-- GERBANG AUTENTIKASI (Backend Google Spreadsheet; tersembunyi pada mode lokal) -->
     <div id="authGate" class="auth-gate fixed inset-0 z-[80] hidden flex items-center justify-center p-4 sm:p-6 no-print overflow-y-auto">
         <div class="auth-shell w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 overflow-hidden my-auto">
-            <!-- Kolom Identitas (Desktop/Tablet) -->
+
             <div class="auth-aside hidden md:flex md:col-span-5 p-8 flex-col justify-between">
                 <div class="space-y-6">
                     <div class="inline-flex items-center gap-2.5">
@@ -61,7 +59,6 @@
                 </div>
             </div>
 
-            <!-- Kolom Form Autentikasi -->
             <div class="md:col-span-7 p-6 sm:p-8 bg-white space-y-5">
                 <div class="md:hidden flex items-center gap-2.5 pb-3 border-b border-slate-200">
                     <span class="w-7 h-7 rounded-md bg-slate-900 text-white font-semibold text-xs flex items-center justify-center">AG</span>
@@ -71,13 +68,11 @@
                     </div>
                 </div>
 
-                <!-- Panel: Memuat -->
                 <div id="authPanelLoading" class="py-12 text-center space-y-3">
                     <div class="inline-block w-6 h-6 border-2 border-slate-300 border-t-blue-600 rounded-full animate-spin"></div>
                     <p id="authLoadingText" class="text-sm font-medium text-slate-600">Menghubungkan ke basis data sekolah...</p>
                 </div>
 
-                <!-- Panel: Masuk -->
                 <form id="authPanelLogin" class="hidden space-y-4" onsubmit="Auth.submitLogin(event)" autocomplete="on">
                     <div>
                         <h2 class="text-lg font-semibold text-slate-900">Masuk ke Akun</h2>
@@ -104,7 +99,6 @@
                     <p class="text-xs text-slate-500 text-center pt-1">Belum memiliki akun? <button type="button" onclick="Auth.showRegister()" class="font-semibold text-blue-700 hover:underline">Daftar akun baru</button></p>
                 </form>
 
-                <!-- Panel: Daftar -->
                 <form id="authPanelRegister" class="hidden space-y-3.5" onsubmit="Auth.submitRegister(event)" autocomplete="on">
                     <div>
                         <h2 class="text-lg font-semibold text-slate-900">Pendaftaran Akun Guru</h2>
@@ -147,7 +141,6 @@
                     <p class="text-xs text-slate-500 text-center pt-1">Sudah terdaftar? <button type="button" onclick="Auth.showLogin()" class="font-semibold text-blue-700 hover:underline">Masuk</button></p>
                 </form>
 
-                <!-- Panel: Peringatan Ganti Akun di Perangkat yang Sama -->
                 <div id="authPanelSwitch" class="hidden space-y-4">
                     <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-2 text-xs text-amber-900 leading-relaxed">
                         <p class="font-semibold text-sm">Pergantian Akun pada Perangkat Ini</p>
@@ -160,7 +153,6 @@
                     </div>
                 </div>
 
-                <!-- Panel: Konfirmasi Unggah Data Lokal Lama -->
                 <div id="authPanelFirstSync" class="hidden space-y-4">
                     <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-2 text-xs text-blue-900 leading-relaxed">
                         <p class="font-semibold text-sm">Data Lokal Terdeteksi</p>
@@ -173,7 +165,6 @@
                     </div>
                 </div>
 
-                <!-- Panel: Galat Koneksi Awal -->
                 <div id="authPanelError" class="hidden space-y-4">
                     <div class="bg-red-50 border border-red-200 rounded-lg p-4 text-xs text-red-700 space-y-1">
                         <p class="font-semibold text-sm">Koneksi Gagal</p>
@@ -185,7 +176,6 @@
         </div>
     </div>
 
-    <!-- MODAL NOTIFIKASI SISTEM (Informatif & Menenangkan bagi Guru) -->
     <div id="customModal" class="fixed inset-0 z-[85] hidden flex items-center justify-center p-4 no-print" onclick="if(event.target===this)closeModal()">
         <div id="customModalCard" class="notice-card bg-white w-full max-w-md overflow-hidden" data-variant="guide" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage">
             <div class="notice-stripe"></div>
@@ -211,7 +201,6 @@
         </div>
     </div>
 
-    <!-- MODAL KONFIRMASI TINDAKAN -->
     <div id="modalConfirm" class="fixed inset-0 z-[90] hidden flex items-center justify-center p-4 no-print" onclick="if(event.target===this)closeConfirm()">
         <div id="confirmModalCard" class="notice-card bg-white w-full max-w-md overflow-hidden" data-variant="error" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
             <div class="notice-stripe" id="confirmStripe"></div>
@@ -240,7 +229,6 @@
         </div>
     </div>
 
-    <!-- MODAL ASESMEN -->
     <div id="modalAssessment" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formAssessment" class="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl" onsubmit="saveAssessment(event)">
             <h4 id="modalAssessmentTitle" class="font-bold text-lg border-b pb-2 text-slate-800">Tambah Asesmen Baru</h4>
@@ -275,7 +263,6 @@
         </form>
     </div>
 
-    <!-- MODAL ANALISIS SUMATIF -->
     <div id="modalAnalisisSumatif" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl p-6 w-full max-w-4xl space-y-4 shadow-2xl flex flex-col max-h-[90vh]">
             <div class="border-b pb-2 flex justify-between items-center flex-shrink-0">
@@ -302,7 +289,6 @@
         </div>
     </div>
 
-    <!-- MODAL TINJAUAN DRAF AI (UMUM) -->
     <div id="modalAiReview" class="fixed inset-0 bg-slate-900/60 z-[60] hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl p-6 w-full max-w-2xl space-y-3 shadow-2xl flex flex-col max-h-[90vh]">
             <h4 id="aiReviewTitle" class="font-bold text-lg border-b pb-2 text-slate-800"></h4>
@@ -316,7 +302,6 @@
         </div>
     </div>
 
-    <!-- MODAL PRATINJAU DRAF SOAL AI -->
     <div id="modalAiPreview" class="fixed inset-0 bg-slate-900/60 z-[60] hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl p-6 w-full max-w-2xl space-y-3 shadow-2xl flex flex-col max-h-[90vh]">
             <h4 id="aiPreviewTitle" class="font-bold text-lg border-b pb-2 text-slate-800"></h4>
@@ -330,7 +315,6 @@
         </div>
     </div>
 
-    <!-- MODAL PRIVASI AI -->
     <div id="modalAiPrivacy" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-3 shadow-2xl">
             <h4 class="font-bold text-lg border-b pb-2 text-slate-800">Pemberitahuan Privasi AI</h4>
@@ -349,7 +333,6 @@
         </div>
     </div>
 
-    <!-- MODAL INPUT NILAI -->
     <div id="modalScoreEntry" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl p-6 w-full max-w-xl space-y-3 shadow-2xl flex flex-col max-h-[90vh]">
             <h4 id="scoreEntryTitle" class="font-bold text-lg border-b pb-2 text-slate-800"></h4>
@@ -367,7 +350,6 @@
         </div>
     </div>
 
-    <!-- MODAL TINDAK LANJUT REMEDIAL/PENGAYAAN -->
     <div id="modalFollowUp" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formFollowUp" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto" onsubmit="saveFollowUp(event)">
             <h4 id="fuTitle" class="font-bold text-lg border-b pb-2 text-slate-800"></h4>
@@ -393,7 +375,6 @@
         </form>
     </div>
 
-    <!-- MODAL BANK SOAL MANUAL -->
     <div id="modalQuestionManual" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formQuestionManual" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-2xl" onsubmit="saveQuestionManual(event)">
             <h4 id="modalQuestionManualTitle" class="font-bold text-lg border-b pb-2 text-slate-800">Tambah Soal Manual</h4>
@@ -448,11 +429,10 @@
         </form>
     </div>
 
-    <!-- MODAL GENERATE SOAL AI -->
     <div id="modalQuestionAI" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formQuestionAI" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-2xl" onsubmit="processGenerateSoalAI(event)">
             <h4 class="font-bold text-lg border-b pb-2 text-slate-800 flex items-center gap-2">Generate Soal AI (Berdasarkan Kisi-Kisi)</h4>
-            
+
             <div class="bg-amber-50 p-3 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-2">
                 <p class="font-bold flex items-center gap-1">⚠️ Langkah Wajib:</p>
                 <p>Sebelum meng-generate butir soal, silakan unggah file dokumen Kisi-Kisi Anda (.pdf, .docx, .txt) atau pilih dari TP terdaftar.</p>
@@ -503,7 +483,6 @@
         </form>
     </div>
 
-    <!-- SIDEBAR -->
     <div id="sidebarOverlay" class="sidebar-overlay no-print" onclick="closeSidebar()"></div>
     <aside id="sidebar" class="app-sidebar w-64 text-white flex flex-col hidden md:flex h-full z-30 flex-shrink-0">
         <div class="sidebar-header-inner px-4 py-3.5 flex items-center gap-3 border-b border-slate-800/80">
@@ -523,7 +502,7 @@
             </div>
         </div>
         <nav class="flex-1 overflow-y-auto py-2.5 px-2.5 space-y-3" id="navMenu" aria-label="Menu Utama">
-            <!-- Navigation items generated by JS -->
+
         </nav>
         <div class="px-3.5 py-2.5 border-t border-slate-800/80 text-[11px] text-slate-500 flex items-center justify-between gap-2">
             <span class="sidebar-footer-text truncate">Kurikulum Merdeka</span>
@@ -531,9 +510,8 @@
         </div>
     </aside>
 
-    <!-- MAIN CONTAINER -->
     <div class="flex-1 flex flex-col h-screen overflow-hidden relative w-full min-w-0">
-        <!-- HEADER -->
+
         <header class="app-header px-3.5 sm:px-6 py-2.5 flex justify-between items-center gap-2.5 sm:gap-4 z-20 flex-shrink-0">
             <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <button type="button" class="md:hidden w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center flex-shrink-0 shadow-xs" onclick="toggleSidebar()" aria-label="Buka menu">
@@ -555,7 +533,7 @@
                     <svg class="w-3.5 h-3.5 text-blue-600 hidden sm:block flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
                     <label for="globalClassSelector" class="hidden md:inline text-xs font-medium text-slate-500">Kelas:</label>
                     <select id="globalClassSelector" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer pr-1" onchange="changeGlobalClass(this.value)">
-                        <!-- Options generated by JS -->
+
                     </select>
                 </div>
                 <div id="archiveBanner" class="hidden bg-amber-50 text-amber-800 text-xs px-2.5 py-1 rounded-lg font-semibold border border-amber-200">Arsip</div>
@@ -568,7 +546,6 @@
                     <span id="headerActivePeriod" class="text-[11px] font-normal text-slate-500 block mt-0.5">Periode</span>
                 </div>
 
-                <!-- AVATAR INISIAL (RADIUS 50%) & MENU AKUN -->
                 <div class="relative no-print" id="userMenuWrapper">
                     <button type="button" id="userAvatarBtn" onclick="Auth.toggleUserMenu(event)" class="user-avatar-btn w-9 h-9 flex items-center justify-center text-xs cursor-pointer select-none" aria-haspopup="true" aria-expanded="false" title="Profil &amp; Akun">
                         <span id="headerAvatarInitials">GM</span>
@@ -601,10 +578,8 @@
             </div>
         </header>
 
-        <!-- VIEW CONTAINER -->
         <main class="flex-1 overflow-y-auto p-4 sm:p-6 relative" id="mainContainer">
-            
-            <!-- PRINT TEMPLATE HEADER -->
+
             <div id="printHeaderTemplate" class="print-header">
                 <h2 class="text-xl font-bold uppercase" id="printSchoolName">SMP NEGERI 1 TALAGA JAYA</h2>
                 <h3 class="text-lg font-bold" id="printDocCategory">ADMINISTRASI PEMBELAJARAN</h3>
@@ -613,7 +588,6 @@
                 <h4 class="text-lg font-bold mb-4 uppercase" id="printDocTitle">JUDUL DOKUMEN</h4>
             </div>
 
-            <!-- VIEW: DASHBOARD -->
             <div id="view-dashboard" class="view-section active space-y-6">
                 <div class="backup-reminder hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-4 py-2.5 text-xs flex items-center justify-between gap-3 flex-wrap no-print"><span data-reminder-text>Cadangan data belum dibuat minggu ini.</span><button onclick="switchView('backup')" class="btn btn-secondary btn-sm">Buka Cadangan</button></div>
                 <div class="page-header">
@@ -628,7 +602,6 @@
                     </div>
                 </div>
 
-                <!-- PINTASAN KERJA CEPAT -->
                 <div class="quick-actions-grid no-print">
                     <button type="button" onclick="switchView('attendance')" class="quick-action-card">
                         <div class="quick-action-icon">
@@ -668,7 +641,6 @@
                     </button>
                 </div>
 
-                <!-- METRICS LEDGER STRIP -->
                 <div class="metrics-ledger">
                     <div class="metric-cell">
                         <p class="metric-label">Peserta Didik</p>
@@ -692,7 +664,6 @@
                     </div>
                 </div>
 
-                <!-- KOMPOSISI ASIMETRIS: ANALITIK (7 KOLOM) & PRIORITAS TINDAK LANJUT (5 KOLOM) -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <div class="lg:col-span-7 surface-card p-5 chart-container space-y-5">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -726,7 +697,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: STUDENTS -->
             <div id="view-students" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -777,7 +747,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: CLASSES -->
             <div id="view-classes" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -809,7 +778,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: SCHEDULE -->
             <div id="view-schedule" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -845,7 +813,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: CURRICULUM -->
             <div id="view-curriculum" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -883,14 +850,13 @@
                                 </tr>
                             </thead>
                             <tbody id="curriculumTableBody" class="divide-y divide-slate-200">
-                                <!-- Konten dari JS -->
+
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
-            
-            <!-- VIEW: ANALISIS CP -->
+
             <div id="view-analisis-cp" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -904,22 +870,22 @@
 
                 <form id="formCPUnified" class="surface-card p-5 sm:p-6 space-y-5" onsubmit="saveCPUnified(event)">
                     <input type="hidden" id="uniCpId">
-                    
+
                     <div class="bg-blue-50/50 p-4 sm:p-5 rounded-xl border border-blue-100 space-y-3">
                         <div>
                             <label class="block text-xs font-semibold text-blue-950 mb-1.5">1. Teks Capaian Pembelajaran (CP) *</label>
                             <textarea id="uniCpDesc" rows="4" class="w-full px-3.5 py-2.5 text-sm" required placeholder="Salin tempel paragraf CP dari Kemendikbudristek di sini..."></textarea>
                         </div>
-                        
+
                         <div>
                             <label class="block text-xs font-semibold text-blue-950 mb-1.5">2. Topik / Materi Spesifik (Opsional — agar TP lebih terarah)</label>
                             <input type="text" id="uniSpecificTopic" class="w-full px-3.5 py-2 text-sm" placeholder="Contoh: Tata Surya, Klasifikasi Makhluk Hidup, Sistem Pencernaan...">
                         </div>
-                        
+
                         <div id="cpRefIndicator" class="hidden p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-semibold flex items-center gap-2">
                             Referensi Materi Aktif: <span id="cpRefName" class="font-bold text-emerald-900"></span>
                         </div>
-                        
+
                         <div class="flex justify-end pt-1">
                             <button data-ai type="button" onclick="analyzeAndGenerateAllAI()" id="btnGenAllAI" class="btn btn-ai-solid">Analisis &amp; Generate Semua Kolom (AI)</button>
                         </div>
@@ -968,7 +934,7 @@
                             <textarea id="uniKktp" rows="4" class="w-full px-3.5 py-2 text-sm" placeholder="Interval / Rubrik Penilaian..."></textarea>
                         </div>
                     </div>
-                    
+
                     <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
                         <button type="button" onclick="switchView('curriculum')" class="btn btn-secondary">Batal</button>
                         <button type="submit" class="btn btn-primary px-6">Simpan Analisis CP</button>
@@ -976,7 +942,6 @@
                 </form>
             </div>
 
-            <!-- VIEW: PROYEK PROFIL LULUSAN AI -->
             <div id="view-p5" class="view-section space-y-5">
                 <div class="page-header no-print">
                     <div>
@@ -1013,7 +978,6 @@
                     </div>
                 </div>
 
-                <!-- KANVAS MODUL P5 -->
                 <div id="p5ModuleContainer" class="hidden surface-card p-5 sm:p-6 space-y-4">
                     <div class="flex justify-between items-center flex-wrap gap-2 border-b border-slate-100 pb-3 no-print">
                         <h4 class="font-semibold text-slate-900">Modul Proyek P5</h4>
@@ -1027,7 +991,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: GENERATOR -->
             <div id="view-generator" class="view-section space-y-5">
                 <div class="page-header no-print">
                     <div>
@@ -1042,7 +1005,7 @@
                         <button onclick="openModalModulManual()" class="btn btn-primary">+ Tambah Manual</button>
                     </div>
                 </div>
-                
+
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start no-print">
                     <div class="lg:col-span-5 surface-card p-5 sm:p-6 space-y-4">
                         <div class="border-b border-slate-100 pb-3">
@@ -1105,7 +1068,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: BANK SOAL -->
             <div id="view-bank-soal" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -1120,7 +1082,6 @@
                     </div>
                 </div>
 
-                <!-- BILAH CETAK & UNDUH DOKUMEN SOAL -->
                 <div class="surface-card px-4 py-3 flex items-center justify-between flex-wrap gap-3 no-print">
                     <span class="text-xs font-semibold text-slate-600">Dokumen Bank Soal:</span>
                     <div class="flex flex-wrap gap-2">
@@ -1131,7 +1092,7 @@
                         <button onclick="downloadSoalDoc()" class="btn btn-secondary btn-sm">Word Naskah Soal</button>
                     </div>
                 </div>
-                
+
                 <div id="bankSoalMainContent" class="surface-card overflow-hidden">
                     <div class="filter-bar no-print">
                         <div class="search-input-wrap">
@@ -1156,7 +1117,6 @@
                     </div>
                 </div>
 
-                <!-- PAKET ASESMEN (Tahap 6) -->
                 <div id="paketSection" class="surface-card overflow-hidden no-print">
                     <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center flex-wrap gap-3">
                         <div>
@@ -1176,7 +1136,6 @@
                 </div>
                 <div id="printPaketCanvas" class="hidden bg-white p-6"></div>
 
-                <!-- KANVAS KISI-KISI SOAL (Sembunyi, muncul saat cetak) -->
                 <div id="printKisiKisiCanvas" class="hidden bg-white p-4">
                     <h3 class="font-bold text-lg text-center uppercase mb-1">KISI-KISI PENULISAN SOAL</h3>
                     <h4 class="font-bold text-md text-center uppercase mb-6" id="kkSchool">NAMA SEKOLAH</h4>
@@ -1206,13 +1165,11 @@
                     </table>
                 </div>
 
-                <!-- KANVAS KARTU SOAL (Sembunyi, muncul saat cetak) -->
                 <div id="printKartuSoalCanvas" class="hidden bg-white p-4 space-y-6">
-                    <!-- Kartu-kartu soal akan digenerate di sini -->
+
                 </div>
             </div>
 
-            <!-- VIEW: PORTOFOLIO (TAHAP 16) -->
             <div id="view-portfolio" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -1247,7 +1204,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: MANAJEMEN TUGAS (TAHAP 18) -->
             <div id="view-assignments" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -1308,8 +1264,7 @@
                     </div>
                 </div>
             </div>
-            
-            <!-- VIEW: KOMUNIKASI & WALI (TAHAP 19) -->
+
             <div id="view-communication" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -1323,7 +1278,6 @@
                     </div>
                 </div>
 
-                <!-- TAB: DATA WALI -->
                 <div id="comm-wali" class="comm-content space-y-4">
                     <div class="surface-card overflow-hidden">
                         <div class="filter-bar no-print">
@@ -1352,7 +1306,6 @@
                     </div>
                 </div>
 
-                <!-- TAB: CATATAN KOMUNIKASI -->
                 <div id="comm-log" class="comm-content space-y-4 hidden">
                     <div class="surface-card overflow-hidden">
                         <div class="filter-bar no-print">
@@ -1382,7 +1335,6 @@
                     </div>
                 </div>
 
-                <!-- TAB: PERKEMBANGAN SISWA -->
                 <div id="comm-progress" class="comm-content space-y-4 hidden">
                     <div class="surface-card p-4 flex justify-between items-center flex-wrap gap-3 no-print">
                         <div class="flex items-center gap-2.5 flex-wrap">
@@ -1396,13 +1348,13 @@
                             <button onclick="printReport('view-communication', 'LAPORAN PERKEMBANGAN PESERTA DIDIK')" class="btn btn-dark btn-sm">Cetak Laporan</button>
                         </div>
                     </div>
-                    
+
                     <div id="progReportCard" class="surface-card p-5 sm:p-8 space-y-6">
                         <div class="text-center space-y-1 border-b border-slate-200 pb-4">
                             <h4 class="font-bold text-lg uppercase text-slate-900" id="prSchool">SMP NEGERI 1 TALAGA JAYA</h4>
                             <h5 class="font-semibold text-xs tracking-wider text-slate-500">LAPORAN PERKEMBANGAN PESERTA DIDIK</h5>
                         </div>
-                        
+
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200">
                             <div class="space-y-1">
                                 <p><b>Nama Siswa:</b> <span id="prName">-</span></p>
@@ -1445,7 +1397,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: ATTENDANCE & JOURNAL -->
             <div id="view-attendance" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -1529,7 +1480,6 @@
                     </div>
                 </div>
 
-                <!-- RIWAYAT PERTEMUAN -->
                 <div class="surface-card overflow-hidden">
                     <div class="filter-bar">
                         <span class="font-semibold text-sm text-slate-800">Riwayat Pertemuan &amp; Jurnal Kelas</span>
@@ -1557,7 +1507,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: RECAP ATTENDANCE -->
             <div id="view-recap-attendance" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -1621,7 +1570,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: SCORES & GRADING -->
             <div id="view-scores" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -1685,7 +1633,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: ANALISIS ULANGAN HARIAN -->
             <div id="view-daily-analysis" class="view-section space-y-5">
                 <div class="page-header no-print">
                     <div>
@@ -1698,7 +1645,6 @@
                     </div>
                 </div>
 
-                <!-- DAFTAR ANALISIS -->
                 <div id="dailyTestListContainer" class="surface-card overflow-hidden no-print">
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm text-left">
@@ -1717,13 +1663,11 @@
                     </div>
                 </div>
 
-                <!-- AREA DETAIL & INPUT -->
                 <div id="dailyTestDetailArea" class="hidden surface-card p-5 sm:p-6 space-y-4">
-                    <!-- Tabel input akan digenerate melalui JavaScript -->
+
                 </div>
             </div>
 
-            <!-- VIEW: REMEDIAL & ENRICHMENT -->
             <div id="view-remedial" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -1755,7 +1699,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: HASIL BELAJAR & RAPOR -->
             <div id="view-hasbi-rapor" class="view-section space-y-5">
                 <div class="page-header">
                     <div>
@@ -1780,7 +1723,6 @@
                         </div>
                     </div>
 
-                    <!-- RAPOR PREVIEW CARD -->
                     <div id="raporPreviewCard" class="bg-slate-50/70 border border-slate-200 rounded-xl p-5 sm:p-7 space-y-6">
                         <div class="text-center space-y-1 border-b border-slate-200 pb-4">
                             <h4 class="font-bold text-lg uppercase text-slate-900" id="rpSchool">SMP Negeri 1 Talaga Jaya</h4>
@@ -1842,7 +1784,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: JURNAL & REFLEKSI (TAHAP 17) -->
             <div id="view-jurnal-refleksi" class="view-section space-y-5">
                 <div class="page-header no-print">
                     <div>
@@ -1882,7 +1823,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: DOKUMEN & SURAT RESMI (TAHAP 20) -->
             <div id="view-documents" class="view-section space-y-5">
                 <div class="page-header no-print">
                     <div>
@@ -1917,8 +1857,7 @@
                         </table>
                     </div>
                 </div>
-                
-                <!-- KANVAS CETAK SURAT (Hanya muncul saat tombol Cetak Surat ditekan) -->
+
                 <div id="printLetterCanvas" class="hidden bg-white p-10 border rounded-none shadow-none mt-0">
                     <div class="text-center border-b-4 border-double border-black pb-4 mb-6">
                         <h2 class="text-2xl font-bold uppercase" id="plSchool">NAMA SEKOLAH</h2>
@@ -1960,7 +1899,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: REPORTS (Direktori Dokumen Terstruktur — Tanpa Kartu Berulang) -->
             <div id="view-reports" class="view-section space-y-6">
                 <div class="page-header">
                     <h3 class="text-2xl text-slate-900">Pusat Laporan &amp; Pencetakan</h3>
@@ -2034,7 +1972,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: BACKUP & RESTORE -->
             <div id="view-backup" class="view-section space-y-6">
                 <div class="backup-reminder hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-4 py-2.5 text-xs flex items-center justify-between gap-3 flex-wrap no-print"><span data-reminder-text>Cadangan data belum dibuat.</span><button onclick="switchView('backup')" class="btn btn-secondary py-1 px-2.5 text-xs">Buka Cadangan</button></div>
                 <div class="page-header">
@@ -2073,7 +2010,6 @@
                 </div>
             </div>
 
-            <!-- VIEW: SETTINGS (Komposisi Editorial 2-Kolom) -->
             <div id="view-settings" class="view-section space-y-8 pb-12">
                 <div class="page-header flex items-center justify-between flex-wrap gap-3">
                     <div>
@@ -2083,7 +2019,6 @@
                     <button type="button" onclick="Auth.openProfileModal('edit')" class="btn btn-secondary">Profil &amp; Kata Sandi Saya</button>
                 </div>
 
-                <!-- Seksi 1: Identitas Sekolah & Guru -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <div class="lg:col-span-4 space-y-1">
                         <h4 class="font-semibold text-sm text-slate-900">Identitas Sekolah &amp; Pendidik</h4>
@@ -2146,7 +2081,6 @@
                     </div>
                 </div>
 
-                <!-- Seksi 2: Penilaian & Ketuntasan -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-6 border-t border-slate-200">
                     <div class="lg:col-span-4 space-y-1">
                         <h4 class="font-semibold text-sm text-slate-900">Aturan Penilaian &amp; KKTP</h4>
@@ -2190,7 +2124,6 @@
                     </div>
                 </div>
 
-                <!-- Seksi 3: Asisten AI (Google Gemini) -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-6 border-t border-slate-200" id="aiSettingsCard">
                     <div class="lg:col-span-4 space-y-1">
                         <h4 class="font-semibold text-sm text-slate-900">Asisten Penyusunan (AI)</h4>
@@ -2254,7 +2187,6 @@
                     </div>
                 </div>
 
-                <!-- Seksi 4: Anggota Sekolah (Khusus Admin Mode Cloud) -->
                 <div id="adminTeamCard" data-admin-only class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-6 border-t border-slate-200">
                     <div class="lg:col-span-4 space-y-1">
                         <h4 class="font-semibold text-sm text-slate-900">Anggota &amp; Hak Akses Sekolah</h4>
@@ -2290,7 +2222,6 @@
             </div>
         </main>
 
-        <!-- NAVIGASI BAWAH MOBILE (< 768px) -->
         <nav id="mobileBottomNav" class="mobile-bottom-nav no-print" aria-label="Navigasi Cepat Mobile">
             <button type="button" onclick="switchView('dashboard')" class="mobile-nav-item active" data-mnav="dashboard">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
@@ -2315,10 +2246,9 @@
         </nav>
     </div>
 
-    <!-- MODAL PROFIL SAYA (TAMPILAN BIODATA & EDIT PROFIL + BUAT/UBAH KATA SANDI) -->
     <div id="modalProfile" class="fixed inset-0 z-[75] hidden flex items-center justify-center p-3 sm:p-4 no-print">
         <div class="bg-white w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh]">
-            <!-- Header Profil Bersih (Tanpa Hero Gradien Klise) -->
+
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 flex-shrink-0 bg-white">
                 <div class="flex items-center gap-3.5 min-w-0">
                     <div id="profileModalInitials" class="user-avatar-circle w-12 h-12 flex items-center justify-center text-base flex-shrink-0">GM</div>
@@ -2335,7 +2265,6 @@
                 </button>
             </div>
 
-            <!-- PANEL 1: TAMPILAN BIODATA (Muncul pertama kali saat klik Profil Saya) -->
             <div id="profileViewPanel" class="p-6 overflow-y-auto space-y-6">
                 <div>
                     <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Identitas Pendidik</h4>
@@ -2366,7 +2295,6 @@
                 </div>
             </div>
 
-            <!-- PANEL 2: EDIT BIODATA & KATA SANDI -->
             <div id="profileEditPanel" class="hidden p-6 overflow-y-auto space-y-6">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div>
@@ -2467,7 +2395,6 @@
                     </div>
                 </form>
 
-                <!-- SEKSI BUAT / UBAH KATA SANDI (Otomatis menyesuaikan akun Google vs Sandi) -->
                 <div id="profilePasswordSection" class="hidden pt-5 border-t border-slate-200 space-y-3">
                     <div>
                         <h5 id="cpSectionTitle" class="font-semibold text-slate-900 text-sm">Ubah Kata Sandi</h5>
@@ -2504,7 +2431,6 @@
         </div>
     </div>
 
-    <!-- MODAL GENERATE PROYEK PROFIL LULUSAN AI -->
     <div id="modalProyekAI" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formProyekAI" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-2xl" onsubmit="processGenerateProyekAI(event)">
             <h4 class="font-bold text-lg border-b pb-2 text-slate-800 flex items-center gap-2">Generate Proyek Dimensi Profil AI</h4>
@@ -2551,7 +2477,6 @@
         </form>
     </div>
 
-    <!-- MODAL TAMBAH PESERTA DIDIK -->
     <div id="modalStudent" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formStudent" class="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl" onsubmit="saveStudent(event)">
             <h4 class="font-bold text-lg border-b pb-2 text-slate-800">Tambah / Edit Peserta Didik</h4>
@@ -2569,7 +2494,6 @@
         </form>
     </div>
 
-    <!-- MODAL TAMBAH KELAS -->
     <div id="modalClass" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formClass" class="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl" onsubmit="saveClass(event)">
             <h4 class="font-bold text-lg border-b pb-2 text-slate-800">Tambah / Edit Kelas</h4>
@@ -2584,7 +2508,6 @@
         </form>
     </div>
 
-    <!-- MODAL SCHEDULE -->
     <div id="modalSchedule" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formSchedule" class="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl" onsubmit="saveSchedule(event)">
             <h4 id="modalScheduleTitle" class="font-bold text-lg border-b pb-2 text-slate-800">Tambah Jadwal Mengajar</h4>
@@ -2612,7 +2535,6 @@
         </form>
     </div>
 
-    <!-- MODAL JURNAL MENGAJAR -->
     <div id="modalJournal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formJournal" class="bg-white rounded-2xl p-6 w-full max-w-xl space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto" onsubmit="saveJournal(event)">
             <h4 id="modalJournalTitle" class="font-bold text-lg border-b pb-2 text-slate-800">Tambah Jurnal & Refleksi Mengajar</h4>
@@ -2656,7 +2578,6 @@
         </form>
     </div>
 
-    <!-- MODAL TUGAS BARU -->
     <div id="modalAssignment" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formAssignment" class="bg-white rounded-2xl p-6 w-full max-w-2xl space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto" onsubmit="saveAssignment(event)">
             <input type="hidden" id="asgId">
@@ -2724,7 +2645,6 @@
         </form>
     </div>
 
-    <!-- MODAL PENGUMPULAN & PENILAIAN TUGAS (BARU) -->
     <div id="modalSubmissions" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formSubmissions" class="bg-white rounded-2xl p-6 w-full max-w-4xl space-y-4 shadow-2xl flex flex-col max-h-[90vh]" onsubmit="saveSubmissions(event)">
             <div class="border-b pb-2 flex justify-between items-center flex-shrink-0">
@@ -2759,7 +2679,6 @@
         </form>
     </div>
 
-    <!-- MODAL TAMBAH WALI -->
     <div id="modalGuardian" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formGuardian" class="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl" onsubmit="saveGuardian(event)">
             <h4 id="modalGuardianTitle" class="font-bold text-lg border-b pb-2 text-slate-800">Tambah Data Orang Tua / Wali</h4>
@@ -2795,7 +2714,6 @@
         </form>
     </div>
 
-    <!-- MODAL KOMUNIKASI -->
     <div id="modalCommunication" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formCommunication" class="bg-white rounded-2xl p-6 w-full max-w-xl space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto" onsubmit="saveCommunication(event)">
             <h4 id="modalCommunicationTitle" class="font-bold text-lg border-b pb-2 text-slate-800">Catat Riwayat Komunikasi</h4>
@@ -2849,7 +2767,6 @@
         </form>
     </div>
 
-    <!-- MODAL DOKUMEN RESMI (TAHAP 20) -->
     <div id="modalDocument" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formDocument" class="bg-white rounded-2xl p-6 w-full max-w-2xl space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto" onsubmit="saveDocument(event)">
             <input type="hidden" id="docId">
@@ -2857,7 +2774,7 @@
                 <h4 id="modalDocumentTitle" class="font-bold text-lg text-slate-800 flex items-center gap-2">Buat Surat Resmi Baru</h4>
                 <button data-ai type="button" onclick="generateDocAI()" class="px-3 py-1.5 bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold hover:bg-indigo-200 transition flex items-center gap-1">Tulis Otomatis via AI</button>
             </div>
-            
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Surat *</label>
@@ -2874,7 +2791,7 @@
                     </select>
                 </div>
             </div>
-            
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Peserta Didik Terkait *</label>
@@ -2885,12 +2802,12 @@
                     <input type="date" id="docDate" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none" required>
                 </div>
             </div>
-            
+
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Isi Surat (Paragraf Pembuka, Inti, Penutup) *</label>
                 <textarea id="docContent" rows="7" placeholder="Silakan ketik isi surat atau gunakan tombol 'Tulis Otomatis via AI' di kanan atas..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none leading-relaxed" required></textarea>
             </div>
-            
+
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="document.getElementById('modalDocument').classList.add('hidden')" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-bold hover:bg-slate-200 transition">Batal</button>
                 <button type="submit" class="px-5 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold shadow hover:bg-blue-700 transition">Simpan Surat</button>
@@ -2898,7 +2815,6 @@
         </form>
     </div>
 
-    <!-- MODAL BUAT ANALISIS ULANGAN HARIAN -->
     <div id="modalDailyTest" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formDailyTest" class="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl" onsubmit="saveDailyTest(event)">
             <h4 id="modalDailyTestTitle" class="font-bold text-lg border-b pb-2 text-slate-800">Buat Analisis Ulangan Harian</h4>
@@ -2938,7 +2854,6 @@
         </form>
     </div>
 
-    <!-- MODAL GENERATE KISI-KISI AI -->
     <div id="modalKisiKisiAI" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
         <form id="formKisiKisiAI" class="bg-white rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-2xl" onsubmit="processGenerateKisiKisiAI(event)">
             <div class="border-b pb-2 flex items-center gap-2">
@@ -2948,26 +2863,26 @@
                     <p class="text-xs text-slate-500">Pilih TP dan sesuaikan IKTP, AI akan merumuskan kisi-kisi beserta butir soalnya secara otomatis.</p>
                 </div>
             </div>
-            
+
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Tujuan Pembelajaran (TP) *</label>
                 <select id="aiKisiTp" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" required onchange="fillIKTPForKisi(this.value)">
                 </select>
                 <p class="text-[10px] text-slate-500 mt-1">IKTP akan otomatis terisi berdasarkan TP yang dipilih.</p>
             </div>
-            
+
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Indikator Ketercapaian (IKTP) Terkait *</label>
                 <textarea id="aiKisiIktp" rows="4" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" required placeholder="Contoh: Peserta didik dapat mengidentifikasi..."></textarea>
             </div>
-            
+
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Jumlah Soal</label>
                     <input type="number" id="aiKisiCount" min="1" max="15" value="5" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" required>
                 </div>
             </div>
-            
+
             <div class="flex justify-end gap-2 pt-4 border-t">
                 <button type="button" onclick="document.getElementById('modalKisiKisiAI').classList.add('hidden')" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-bold hover:bg-slate-200 transition">Batal</button>
                 <button type="submit" id="btnGenKisiAI" class="px-5 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold shadow hover:bg-purple-700 transition flex items-center gap-2">Susun Kisi-Kisi</button>
@@ -2975,8 +2890,6 @@
         </form>
     </div>
 
-    <!-- JAVASCRIPT LOGIC -->
-    <!-- MODAL: PAKET ASESMEN -->
     <div id="modalPaket" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <h3 class="font-bold text-lg text-slate-800">Paket Asesmen</h3>
@@ -2996,7 +2909,6 @@
         </div>
     </div>
 
-    <!-- MODAL TAMBAH / EDIT MODUL AJAR MANUAL -->
     <div id="modalModulManual" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 no-print">
         <form id="formModulManual" onsubmit="saveModulManual(event)" class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <h3 id="modalModulManualTitle" class="font-bold text-lg border-b pb-2 text-slate-800">Tambah Modul Ajar Manual</h3>
@@ -3034,7 +2946,6 @@
         </form>
     </div>
 
-    <!-- MODAL TAMBAH / EDIT PROYEK P5 MANUAL -->
     <div id="modalP5Manual" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 no-print">
         <form id="formP5Manual" onsubmit="saveP5Manual(event)" class="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <h3 id="modalP5ManualTitle" class="font-bold text-lg border-b pb-2 text-slate-800">Tambah Proyek Profil (P5)</h3>
@@ -3097,7 +3008,6 @@
         </form>
     </div>
 
-    <!-- MODAL KELOLA PORTOFOLIO SISWA -->
     <div id="modalPortfolio" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 no-print">
         <form id="formPortfolio" onsubmit="savePortfolioItem(event)" class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-3">
             <h3 id="pfTitle" class="font-bold text-lg border-b pb-2 text-slate-800">Portofolio Karya Siswa</h3>

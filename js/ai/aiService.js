@@ -1,20 +1,3 @@
-/**
- * AIService: satu-satunya pintu ke Google Gemini.
- *
- * Dua jalur pengiriman (isi permintaan Gemini identik):
- *   proxy  : browser -> Google Apps Script (menyimpan API key) -> Gemini. Browser hanya memegang token aplikasi.
- *   direct : browser -> Gemini dengan header x-goog-api-key. Key tersimpan di browser (kurang aman).
- *
- * Fitur:
- *   - timeout per percobaan, pembatalan (AbortSignal), retry 429 / 5xx / jaringan dengan jeda bertambah
- *   - galat dinormalkan ke AIError berbahasa Indonesia (kode: AUTH, QUOTA, BILLING, REGION, ...)
- *   - keluaran terstruktur: skema JSON dikirim ke Gemini DAN divalidasi ulang di sini; satu kali perbaikan otomatis
- *   - gaya konfigurasi skema otomatis: responseFormat (dokumentasi terkini) -> responseJsonSchema (lama) -> hanya prompt
- *   - jaring pengaman privasi: permintaan yang masih memuat nama/NIS/telepon dikenal ditolak
- *   - penghitung pemakaian lokal (perkiraan, bukan angka resmi Google)
- *
- * Dapat dipakai di Node untuk uji lewat AIService.use({...}) yang menyuntik fetch, sleep, config, secret, dll.
- */
 const AIService = (() => {
     const _Schema = (typeof Schema !== 'undefined') ? Schema : require('./schema.js');
     const _Prompts = (typeof Prompts !== 'undefined') ? Prompts : require('./prompts.js');
@@ -50,7 +33,6 @@ const AIService = (() => {
         }
     }
 
-    // ---------- dependensi yang dapat disuntik (untuk uji) ----------
     const deps = {
         fetch: (...a) => fetch(...a),
         sleep: (ms, signal) => new Promise((res, rej) => {
@@ -101,7 +83,6 @@ const AIService = (() => {
     };
     function err(code, extra) { return new AIError(code, (extra && extra.message) || MESSAGES[code] || code, extra); }
 
-    // ---------- status & konfigurasi ----------
     function status() {
         const c = deps.config() || {};
         const cl = deps.cloud ? deps.cloud() : null;
@@ -123,7 +104,6 @@ const AIService = (() => {
         };
     }
 
-    // ---------- pemakaian lokal ----------
     function usageToday() {
         const u = deps.usageGet();
         const d = deps.today();
@@ -137,9 +117,6 @@ const AIService = (() => {
         deps.usageSet(u);
     }
 
-    // ---------- pembangun isi permintaan ----------
-    // Gemini hanya mendukung sebagian kata kunci JSON Schema. Kata kunci yang tidak didukung dibuang
-    // dari yang DIKIRIM, tetapi tetap dipakai pada validasi lokal (Schema.validate).
     const UNSUPPORTED = ['minLength', 'maxLength', 'pattern', 'minProperties', 'maxProperties'];
     function sendableSchema(sc) {
         if (Array.isArray(sc)) return sc.map(sendableSchema);
@@ -209,7 +186,6 @@ const AIService = (() => {
         return { cap: m ? parseInt(m[1], 10) : null };
     }
 
-    // ---------- pengiriman ----------
     function mapHttpError(status, json, model) {
         const e = (json && json.error) || {};
         const msg = e.message || '';
@@ -298,7 +274,7 @@ const AIService = (() => {
             let json = null; try { json = await res.json(); } catch (_) {}
             return { status: res.status, json };
         }
-        // Apps Script: text/plain menghindari preflight CORS yang tidak dijawab Apps Script.
+
         const res = await deps.fetch(cfg.proxyUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -353,7 +329,6 @@ const AIService = (() => {
         }
     }
 
-    // ---------- membaca jawaban ----------
     function extract(json, model) {
         if (providerOf(model || DEFAULT_MODEL) !== 'gemini') {
             if (json && json.error) throw err('BAD_REQUEST', { message: json.error.message || 'Gagal memproses respons AI.' });
@@ -383,12 +358,6 @@ const AIService = (() => {
         return JSON.parse(t);
     }
 
-    // ---------- API utama ----------
-    /**
-     * @param o { task, prompt, system?, schema?, validate?(data)->string[], inline?: [{mimeType,data}], temperature?, maxTokens?,
-     *            signal?, timeoutMs?, pii?: Anonymizer-ctx }
-     * @returns { text, data?, tokens, style, model, ms }
-     */
     async function generate(o) {
         const st = status();
         if (!st.enabled) throw err('DISABLED');
@@ -403,7 +372,6 @@ const AIService = (() => {
             if (leaks.length) throw err('PII_BLOCKED', { leaks: leaks.length });
         }
 
-        // Gaya ringkas hanya bila fitur menandai terse:true (tugas internal) DAN guru mengaktifkannya.
         if (o.terse && cfg.styleTerse) o = { ...o, system: (o.system || _Prompts.BASE_SYSTEM) + '\n' + _Prompts.TERSE };
 
         const t0 = deps.now();
@@ -430,7 +398,7 @@ const AIService = (() => {
                     continue;
                 }
                 if (e.code === 'BAD_REQUEST' && e.schemaStyle && si + 1 < styles.length) { si++; continue; }
-                // Layanan padat, kuota habis, atau timeout: pindah sekali ke model cadangan bila diatur.
+
                 if ((e.code === 'SERVER' || e.code === 'QUOTA' || e.code === 'TIMEOUT') && !usedFallback && cfg.fallbackModel && cfg.fallbackModel !== (cfg.model || DEFAULT_MODEL)) {
                     usedFallback = true; useCfg = { ...cfg, model: cfg.fallbackModel }; si = 0; maxTokenCap = Infinity; tokenAdjusts = 0; continue;
                 }
@@ -471,7 +439,6 @@ const AIService = (() => {
         }
     }
 
-    // ---------- daftar model yang tersedia untuk key ----------
     const MODEL_EXCLUDE = /embedding|tts|image|imagen|veo|live|audio|robotics|aqa|computer-use|vision|learnlm|gemma/i;
     function filterModels(models) {
         const out = [];
@@ -604,7 +571,6 @@ const AIService = (() => {
         return filterModels(all);
     }
 
-    /** Tahap 1 uji koneksi (hanya mode proxy): membuktikan URL, deploy, dan token tanpa memanggil Gemini. */
     async function pingProxy(signal) {
         const cfg = deps.config();
         const t0 = deps.now();
@@ -659,10 +625,6 @@ const AIService = (() => {
         return deps.now() - t0;
     }
 
-    /**
-     * Uji koneksi dua tahap. Mode proxy/cloud: (1) proxy/server dan token/sesi, (2) Gemini. Mode langsung: hanya (2).
-     * Galat menyebut tahap yang gagal supaya penyebabnya jelas.
-     */
     async function ping(signal, onStage) {
         const st = status();
         if (!st.enabled) throw err('DISABLED');

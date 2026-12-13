@@ -1,5 +1,3 @@
-// js/app/state.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         const DEFAULT_SETTINGS = {
             school: "SMP Negeri 1 Talaga Jaya",
             subject: "Ilmu Pengetahuan Alam (IPA)",
@@ -33,20 +31,20 @@
         let classes = [], activeClassId = null;
         let allStudents = [], allMeetings = [], allAttendance = [], allAssessments = [], allScores = [], allFollowUps = [];
         let allCP = [], allTP = [], allMaterials = [], allQuestions = [], allAssessmentPkgs = [], allRaporDescriptions = [], allSchedules = [], allJournals = [];
-        let allP5Projects = [], allAssignments = [], allSubmissions = []; // TAHAP 18
-        let allGuardians = [], allCommunications = []; // TAHAP 19
-        let allDocuments = []; // TAHAP 20
-        let allDailyTests = [], allDailyScores = []; // ANALISIS ULANGAN
-        
+        let allP5Projects = [], allAssignments = [], allSubmissions = [];
+        let allGuardians = [], allCommunications = [];
+        let allDocuments = [];
+        let allDailyTests = [], allDailyScores = [];
+
         let students = [], meetings = [], attendance = [], assessments = [], scores = [], followUps = [], schedules = [], journals = [];
         let cpList = [], tpList = [], materialList = [], questionList = [];
-        let p5List = [], assignments = [], submissions = []; // TAHAP 18
-        let guardians = [], communications = []; // TAHAP 19
-        let docList = []; // TAHAP 20
-        let dailyTests = [], dailyScores = []; // ANALISIS ULANGAN
+        let p5List = [], assignments = [], submissions = [];
+        let guardians = [], communications = [];
+        let docList = [];
+        let dailyTests = [], dailyScores = [];
         let chart1 = null, chart2 = null;
-        let uploadedRefName = ""; // Menyimpan nama materi/buku yang diunggah
-        let uploadedKisiName = ""; // Menyimpan nama file kisi-kisi yang diunggah
+        let uploadedRefName = "";
+        let uploadedKisiName = "";
 
         const P5_THEMES = {
             "Gaya Hidup Berkelanjutan": ["Pengelolaan Sampah Plastik", "Jejak Karbon di Sekolah", "Pembuatan Kompos dan Taman Kelas", "Daur Ulang Barang Bekas", "Lainnya..."],

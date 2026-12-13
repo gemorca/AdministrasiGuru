@@ -1,21 +1,12 @@
-/**
- * Anonimisasi data siswa/wali sebelum dikirim ke layanan AI, dan pemulihan nama pada hasilnya.
- *
- * Kode memakai tanda kurung siku agar tidak tertukar dengan teks biasa: [S01] untuk siswa, [W01] untuk wali.
- * Batasan yang disengaja:
- *  - scrub() mengganti NAMA LENGKAP, NIS, dan nomor telepon yang dikenal. Nama depan saja tidak diganti
- *    (terlalu banyak salah ganti). Karena itu fitur AI harus membangun permintaan dari kode, bukan dari teks bebas.
- *  - findLeaks() adalah jaring pengaman: AIService menolak permintaan yang masih memuat data dikenal.
- */
 const Anonymizer = (() => {
     const pad = n => String(n).padStart(2, '0');
     const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
     function create({ students = [], guardians = [] } = {}) {
-        const stuCode = new Map();       // studentId -> '[S01]'
-        const codeToName = new Map();    // '[S01]' -> 'Nama Asli'
-        const known = [];                // { text, code, kind }
+        const stuCode = new Map();
+        const codeToName = new Map();
+        const known = [];
 
         students.forEach((s, i) => {
             const code = `[S${pad(i + 1)}]`;
@@ -48,7 +39,6 @@ const Anonymizer = (() => {
             return t;
         }
 
-        /** Daftar jenis data yang masih terdeteksi di teks (tanpa menyebut isinya). */
         function findLeaks(text) {
             const t = String(text == null ? '' : text);
             const found = [];

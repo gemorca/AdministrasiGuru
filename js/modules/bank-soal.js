@@ -1,5 +1,3 @@
-// js/modules/bank-soal.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function renderBankSoal() {
             let tbody = document.getElementById('bankSoalTableBody');
             if (!tbody) return;
@@ -25,7 +23,7 @@
         function openModalQuestionAI() {
             let form = document.getElementById('formQuestionAI');
             if(form) form.reset();
-            
+
             uploadedKisiName = "";
             uploadedKisiDoc = null;
             let statusEl = document.getElementById('uploadedKisiStatus');
@@ -38,19 +36,17 @@
             if(sel) {
                 sel.innerHTML = tpList.length ? tpList.map(t => `<option value="${t.tpId}">${esc(t.code)} - ${esc(t.iktp ? t.iktp.substring(0, 50) : t.description.substring(0,50))}...</option>`).join('') : '<option value="">(Belum ada TP dirumuskan pada Kurikulum)</option>';
             }
-            
+
             let modal = document.getElementById('modalQuestionAI');
             if(modal) modal.classList.remove('hidden');
         }
 
-        // ---------- Generate soal & kisi-kisi dengan Gemini ----------
-        let aiPreview = null; // { items:[{q, include}], tp, mode, info }
+        let aiPreview = null;
 
         function existingQuestionKeys() {
             return new Set(allQuestions.map(q => AITasks.soal.norm(String(q.text || '').split('\n')[0])));
         }
 
-        /** Meminta soal ke Gemini per kelompok (maks 8), membuang butir tidak valid/duplikat, dan menambah kekurangan sekali. */
         async function generateQuestionDrafts(o) {
             const pii = AIUI.pii();
             const T = AITasks.soal;
@@ -151,13 +147,13 @@
         function openModalKisiKisiAI() {
             let form = document.getElementById('formKisiKisiAI');
             if(form) form.reset();
-            
+
             let sel = document.getElementById('aiKisiTp');
             if(sel) {
                 sel.innerHTML = tpList.length ? tpList.map(t => `<option value="${t.tpId}">${esc(t.code)} - ${esc(t.description.substring(0,50))}...</option>`).join('') : '<option value="">(Belum ada TP dirumuskan pada Kurikulum)</option>';
                 if(tpList.length > 0) fillIKTPForKisi(tpList[0].tpId);
             }
-            
+
             let modal = document.getElementById('modalKisiKisiAI');
             if(modal) modal.classList.remove('hidden');
         }
@@ -210,7 +206,7 @@
             let modal = document.getElementById('modalQuestionManual');
             if(modal) modal.classList.remove('hidden');
         }
-        
+
         function saveQuestionManual(e) {
             e.preventDefault();
             let elId = document.getElementById('qManId');
@@ -223,7 +219,7 @@
             let cog = (cogEl && cogEl.value) ? cogEl.value : (diff === 'Sulit' ? 'C4' : (diff === 'Mudah' ? 'C1' : 'C2'));
             let key = (document.getElementById('qManKey')?.value || '').trim();
             let explanation = (document.getElementById('qManExp')?.value || '').trim();
-            
+
             let idx = id ? allQuestions.findIndex(q => q.id === id) : -1;
             if (idx >= 0) {
                 Object.assign(allQuestions[idx], { code, text, type, cog, diff, key, explanation });
@@ -264,13 +260,12 @@
             });
         }
 
-        // --- FITUR KISI-KISI & KARTU SOAL ---
         function tpOfQ(q) { return q.tpId ? tpList.find(t => t.tpId === q.tpId) : null; }
 
         function prepareKisiKisiDom() {
             let tbody = document.getElementById('kisiKisiTbody');
             if(!tbody) return;
-            
+
             tbody.innerHTML = questionList.length ? questionList.map((q, idx) => `
                 <tr>
                     <td class="border border-black p-2 text-center">${idx + 1}</td>
@@ -286,43 +281,41 @@
             document.getElementById('kkSchool').innerText = settings.school;
             document.getElementById('kkSubject').innerText = settings.subject;
             document.getElementById('kkTotal').innerText = questionList.length;
-            
+
             let active = periods.find(p => p.id === activePeriodId);
             document.getElementById('kkPeriod').innerText = active ? `${active.year} / ${active.semester}` : '-';
         }
 
         function downloadKisiKisiDoc() {
             prepareKisiKisiDom();
-            
-            // Tampilkan sementara ke DOM untuk mengambil HTML-nya
+
             let canvas = document.getElementById('printKisiKisiCanvas');
             canvas.classList.remove('hidden');
             let content = canvas.innerHTML;
             canvas.classList.add('hidden');
-            
+
             if(!content || content.trim() === '') {
                 showModal("Peringatan", "Data Kisi-Kisi kosong.", "⚠️");
                 return;
             }
-            
-            // Styling khusus agar tabel di Word rapi
+
             let preHtml = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Kisi-Kisi Soal</title><style>table { border-collapse: collapse; width: 100%; font-family: sans-serif; font-size: 12px; } th, td { border: 1px solid black; padding: 8px; text-align: left; } .text-center { text-align: center; } .font-bold { font-weight: bold; }</style></head><body>";
             let postHtml = "</body></html>";
             let html = preHtml + content + postHtml;
 
             let blob = new Blob(['\ufeff', html], { type: 'application/msword' });
-            
+
             let link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            
+
             let clsObj = classes.find(c => c.classId === activeClassId);
             let clsName = clsObj ? clsObj.className : '';
             link.download = `Kisi_Kisi_Soal_${settings.subject}_${clsName}.doc`;
-            
+
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            
+
             showModal("Berhasil", "Kisi-kisi soal berhasil diunduh dalam format Word (.doc).", "✅");
         }
 
@@ -331,16 +324,16 @@
 
             let canvas = document.getElementById('printKisiKisiCanvas');
             let mainContent = document.getElementById('bankSoalMainContent');
-            
+
             canvas.classList.remove('hidden');
             mainContent.classList.add('hidden');
-            
+
             let standardHeader = document.getElementById('printHeaderTemplate');
             if(standardHeader) standardHeader.style.display = 'none';
 
             let targetView = document.getElementById('view-bank-soal');
             targetView.classList.add('active-print');
-            
+
             setTimeout(() => {
                 window.print();
                 canvas.classList.add('hidden');
@@ -353,10 +346,10 @@
         function printKartuSoal() {
             let container = document.getElementById('printKartuSoalCanvas');
             if(!container) return;
-            
+
             let active = periods.find(p => p.id === activePeriodId);
             let periodStr = active ? `${active.year} / ${active.semester}` : '-';
-            
+
             container.innerHTML = questionList.length ? questionList.map((q, idx) => `
                 <div class="border border-black p-4 break-inside-avoid mb-6 bg-white">
                     <h4 class="font-bold text-center underline mb-4 uppercase">KARTU SOAL NOMOR ${idx + 1}</h4>
@@ -399,16 +392,16 @@
 
             let canvas = document.getElementById('printKartuSoalCanvas');
             let mainContent = document.getElementById('bankSoalMainContent');
-            
+
             canvas.classList.remove('hidden');
             mainContent.classList.add('hidden');
-            
+
             let standardHeader = document.getElementById('printHeaderTemplate');
             if(standardHeader) standardHeader.style.display = 'none';
 
             let targetView = document.getElementById('view-bank-soal');
             targetView.classList.add('active-print');
-            
+
             setTimeout(() => {
                 window.print();
                 canvas.classList.add('hidden');
@@ -446,13 +439,13 @@
                 if (q.type === 'Menjodohkan') {
                     let instructions = [];
                     let tableRows = [];
-                    
+
                     lines.forEach((line, i) => {
                         let text = line.trim();
                         if (text === '') return;
-                        
+
                         if (text.includes('( )') || text.includes('()')) {
-                            // Ekstrak sisi kiri dan kanan dari penanda "( )" untuk dimasukkan ke tabel
+
                             let parts = text.split(/\(\s?\)/);
                             let left = parts[0].trim();
                             let right = (parts[1] || '').trim();
@@ -471,7 +464,7 @@
                             }
                         }
                     });
-                    
+
                     formattedQuestion = instructions.join('');
                     if (tableRows.length > 0) {
                         formattedQuestion += `
@@ -483,11 +476,10 @@
                 } else if (q.type === 'Benar-Salah') {
                     let firstLine = lines[0].trim();
                     let restLines = lines.slice(1).join('<br>').trim();
-                    
+
                     let instruction = firstLine;
                     let statement = restLines;
-                    
-                    // Jika AI menyatukan instruksi dan pernyataan dalam satu baris (dipisah titik dua)
+
                     if (!restLines && firstLine.includes(':')) {
                         let splitIdx = firstLine.indexOf(':');
                         instruction = firstLine.substring(0, splitIdx + 1);
@@ -508,7 +500,7 @@
                     formattedQuestion = lines.map((line, i) => {
                         let text = line.trim();
                         if (text === '') return '';
-                        
+
                         text = text.replace(/  /g, '&nbsp;&nbsp;');
 
                         if (i === 0) {
@@ -541,10 +533,10 @@
             let link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
             link.download = `Naskah_Soal_${settings.subject}_${clsName}.doc`;
-            
+
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            
+
             showModal("Berhasil", "Naskah soal berhasil diunduh dengan tabel rapi untuk soal Menjodohkan dan Benar-Salah.", "✅");
         }

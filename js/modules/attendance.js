@@ -1,5 +1,3 @@
-// js/modules/attendance.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function renderAttInput() {
             let today = new Date().toISOString().split('T')[0];
             let editId = document.getElementById('meetEditId')?.value || '';

@@ -1,5 +1,3 @@
-// js/modules/schedule.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function renderSchedule() {
             let grid = document.getElementById('scheduleGridBody');
             if (!grid) return;
@@ -55,7 +53,7 @@
             } else if (titleEl) {
                 titleEl.innerText = 'Tambah Jadwal Mengajar';
             }
-            document.getElementById('modalSchedule').classList.remove('hidden'); 
+            document.getElementById('modalSchedule').classList.remove('hidden');
         }
 
         function saveSchedule(e) {
@@ -106,7 +104,7 @@
 
         function formatCell(text) {
             if (!text) return '-';
-            // Memisahkan teks berdasarkan baris baru, lalu memberikan garis pembatas (border-bottom) pada setiap poinnya
+
             let lines = text.split('\n').filter(l => l.trim().length > 0);
             if (lines.length > 1) {
                 return lines.map(l => `<div class="border-b border-slate-300 border-dashed pb-2 mb-2 last:border-0 last:pb-0 last:mb-0 leading-relaxed">${esc(l)}</div>`).join('');

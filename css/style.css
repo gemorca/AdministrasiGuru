@@ -1,51 +1,39 @@
-/* ==========================================================================
-   SISTEM DESAIN: EDITORIAL ACADEMIC WORKSPACE v2
-   Antarmuka tenang, presisi, elegan, responsif penuh (mobile, tablet, desktop)
-   ========================================================================== */
-
 :root {
     --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-    /* Surface & Canvas */
     --bg-canvas: #f4f6f9;
     --bg-surface: #ffffff;
     --bg-subtle: #f8fafc;
     --bg-muted: #f1f5f9;
 
-    /* Sidebar Dark Slate */
     --bg-sidebar: #0f172a;
     --bg-sidebar-elevated: #1e293b;
     --bg-sidebar-hover: rgba(255, 255, 255, 0.06);
     --bg-sidebar-active: rgba(59, 130, 246, 0.16);
     --border-sidebar: rgba(255, 255, 255, 0.08);
 
-    /* Borders */
     --border-hairline: #e2e8f0;
     --border-subtle: #edf2f7;
     --border-input: #cbd5e1;
     --border-strong: #94a3b8;
 
-    /* Typography Hierarchy */
     --text-primary: #0f172a;
     --text-secondary: #334155;
     --text-muted: #64748b;
     --text-placeholder: #94a3b8;
 
-    /* Brand Accent (Cobalt Indigo) */
     --accent: #2563eb;
     --accent-hover: #1d4ed8;
     --accent-active: #1e40af;
     --accent-soft: #eff6ff;
     --accent-border: #bfdbfe;
 
-    /* AI Accent */
     --ai-accent: #4f46e5;
     --ai-hover: #4338ca;
     --ai-soft: #eef2ff;
     --ai-border: #c7d2fe;
 
-    /* Semantic Colors */
     --success: #059669;
     --success-soft: #ecfdf5;
     --success-border: #a7f3d0;
@@ -59,14 +47,12 @@
     --danger-soft: #fef2f2;
     --danger-border: #fecaca;
 
-    /* Architectural Radius */
     --radius-xs: 6px;
     --radius-sm: 8px;
     --radius-md: 10px;
     --radius-lg: 14px;
     --radius-xl: 18px;
 
-    /* Refined Elevation */
     --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
     --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
     --shadow-card: 0 2px 6px -1px rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
@@ -95,7 +81,6 @@ body {
 img, canvas, video, svg { max-width: 100%; }
 button, [role="button"], select, label { touch-action: manipulation; }
 
-/* ---------- Skip Link & Focus Ring ---------- */
 .skip-link {
     position: fixed;
     top: -100px;
@@ -116,7 +101,6 @@ button, [role="button"], select, label { touch-action: manipulation; }
     outline-offset: 2px;
 }
 
-/* ---------- Angka & Monospace ---------- */
 .tabular-nums,
 table td,
 .metric-value {
@@ -128,7 +112,6 @@ table td,
     font-size: 0.8125rem;
 }
 
-/* ---------- View Transitions & Max Width ---------- */
 .view-section {
     display: none;
     max-width: 1360px;
@@ -144,7 +127,6 @@ table td,
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* ---------- Surface Cards & Normalisasi Elegan ---------- */
 .surface-card {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-hairline);
@@ -168,7 +150,6 @@ main .bg-white.shadow-sm {
     box-shadow: var(--shadow-card) !important;
 }
 
-/* ---------- Page Header Seragam ---------- */
 .page-header {
     display: flex;
     flex-wrap: wrap;
@@ -202,7 +183,6 @@ main .bg-white.shadow-sm {
     gap: 0.5rem;
 }
 
-/* ---------- Sistem Tombol Terpadu ---------- */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -327,7 +307,6 @@ main .bg-white.shadow-sm {
     border-color: #fca5a5;
 }
 
-/* ---------- Status Badges ---------- */
 .badge {
     display: inline-flex;
     align-items: center;
@@ -347,7 +326,6 @@ main .bg-white.shadow-sm {
 .badge-ai      { background: var(--ai-soft);      color: #3730a3; border-color: var(--ai-border); }
 .badge-neutral { background: var(--bg-muted);     color: var(--text-secondary); border-color: var(--border-hairline); }
 
-/* ---------- Gerbang Autentikasi ---------- */
 .auth-gate {
     background: radial-gradient(circle at top left, #e2e8f0 0%, #f1f5f9 55%, #e2e8f0 100%);
 }
@@ -374,7 +352,6 @@ main .bg-white.shadow-sm {
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
-/* ---------- Header Atas & Breadcrumb ---------- */
 .app-header {
     background-color: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(10px);
@@ -419,7 +396,6 @@ main .bg-white.shadow-sm {
     animation: dialogIn 0.14s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ---------- Sidebar Navigasi Presisi & Collapsible ---------- */
 .app-sidebar {
     background-color: var(--bg-sidebar);
     border-right: 1px solid var(--border-sidebar);
@@ -496,7 +472,6 @@ main .bg-white.shadow-sm {
     color: #60a5fa;
 }
 
-/* Mode Sidebar Ringkas di Desktop/Tablet */
 @media screen and (min-width: 768px) {
     body.sidebar-collapsed #sidebar {
         width: 4.5rem !important;
@@ -524,7 +499,6 @@ main .bg-white.shadow-sm {
     }
 }
 
-/* ---------- Strip Metrik Terpadu (Dashboard, Tugas, Rekap Absensi) ---------- */
 .metrics-ledger {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-hairline);
@@ -569,7 +543,6 @@ main .bg-white.shadow-sm {
     margin-top: 0.25rem;
 }
 
-/* Quick Access Pill Strip di Dashboard */
 .quick-actions-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -605,7 +578,6 @@ main .bg-white.shadow-sm {
     color: var(--accent);
 }
 
-/* Definition List (Biodata Profil) */
 .dl-row {
     display: grid;
     grid-template-columns: 185px 1fr;
@@ -618,7 +590,6 @@ main .bg-white.shadow-sm {
 .dl-term { color: var(--text-muted); font-weight: 500; }
 .dl-desc { color: var(--text-primary); font-weight: 600; }
 
-/* ---------- Form Controls & Filter Bar ---------- */
 .filter-bar {
     padding: 0.875rem 1.125rem;
     background-color: var(--bg-subtle);
@@ -696,7 +667,6 @@ main label,
     color: var(--text-secondary);
 }
 
-/* Segmented Attendance Pills (Ramah Sentuhan) */
 .att-pill-group {
     display: inline-flex;
     align-items: center;
@@ -731,7 +701,6 @@ main label,
 .att-pill[data-st="I"]:has(input:checked) { background-color: #2563eb; border-color: #2563eb; color: #fff; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25); }
 .att-pill[data-st="A"]:has(input:checked) { background-color: #dc2626; border-color: #dc2626; color: #fff; box-shadow: 0 1px 2px rgba(220, 38, 38, 0.25); }
 
-/* Tab Segmented Bar */
 .segmented-tabs {
     display: inline-flex;
     flex-wrap: wrap;
@@ -757,7 +726,6 @@ main label,
     box-shadow: var(--shadow-xs);
 }
 
-/* ---------- Tabel Data Akademik & Indikator Geser ---------- */
 main .overflow-x-auto {
     -webkit-overflow-scrolling: touch;
     position: relative;
@@ -791,7 +759,6 @@ main table tbody tr:hover {
     background-color: #f8fafc;
 }
 
-/* Empty State Bersih di Dalam Tabel & Panel */
 .empty-state {
     padding: 2.5rem 1.25rem;
     text-align: center;
@@ -810,7 +777,6 @@ main table tbody tr:hover {
     margin: 0 auto;
 }
 
-/* ---------- Modal Overlay, Toast, & Dialog Pemberitahuan ---------- */
 #customModal,
 [id^="modal"].fixed {
     background-color: rgba(15, 23, 42, 0.55);
@@ -833,7 +799,6 @@ main table tbody tr:hover {
     to { opacity: 1; transform: none; }
 }
 
-/* Toast Notification Non-Blocking */
 #toastContainer {
     position: fixed;
     bottom: 1.25rem;
@@ -917,7 +882,6 @@ main table tbody tr:hover {
 .notice-card[data-variant="error"] .notice-badge { background-color: var(--danger-soft); color: #991b1b; border-color: var(--danger-border); }
 .notice-card[data-variant="error"] .notice-hint { background-color: var(--bg-subtle); color: var(--text-secondary); border-color: var(--border-hairline); }
 
-/* ---------- Overlay Sidebar & Bottom Navigation Mobile ---------- */
 .sidebar-overlay {
     display: none;
     position: fixed;
@@ -934,7 +898,6 @@ main table tbody tr:hover {
     display: none;
 }
 
-/* ---------- Tablet (768px - 1023px) ---------- */
 @media screen and (min-width: 768px) and (max-width: 1023px) {
     html body #sidebar { width: 14.75rem; }
     html body main { padding: 1.25rem 1.35rem 2rem; }
@@ -946,7 +909,6 @@ main table tbody tr:hover {
     html body .grid-cols-5, html body .grid-cols-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* ---------- Mobile (< 768px) ---------- */
 @media screen and (max-width: 767px) {
     html body #sidebar {
         display: flex !important;
@@ -1008,7 +970,6 @@ main table tbody tr:hover {
 
     .dl-row { grid-template-columns: 1fr; gap: 0.15rem; padding: 0.5rem 0; }
 
-    /* Grid form modal yang lupa prefix sm: agar tidak sempit di HP */
     [id^="modal"].fixed .grid-cols-2,
     [id^="modal"].fixed .grid-cols-3,
     main form .grid-cols-3 {
@@ -1017,7 +978,6 @@ main table tbody tr:hover {
 
     html body main table { min-width: 540px; }
 
-    /* Cegah auto-zoom Safari iOS & perbesar area sentuh */
     html body main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.dt-cell-input),
     html body main select,
     html body main textarea,
@@ -1029,7 +989,6 @@ main table tbody tr:hover {
         min-height: 42px;
     }
 
-    /* Bottom sheet feel untuk modal di HP */
     #customModal,
     [id^="modal"].fixed {
         align-items: flex-end;
@@ -1043,7 +1002,6 @@ main table tbody tr:hover {
         border-radius: var(--radius-xl) !important;
     }
 
-    /* Mobile Bottom Quick Bar */
     .mobile-bottom-nav {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1091,12 +1049,10 @@ main table tbody tr:hover {
     html body .user-dropdown { width: min(17rem, calc(100vw - 1.25rem)); }
 }
 
-/* ---------- Desktop Lebar (>= 1280px) ---------- */
 @media screen and (min-width: 1280px) {
     html body main { padding: 1.75rem 2.25rem 2.5rem; }
 }
 
-/* Sel Input Analisis Ulangan Harian (Nyaman di Tablet & Desktop) */
 .dt-cell-input {
     width: 2rem;
     height: 2rem;
@@ -1106,7 +1062,6 @@ main table tbody tr:hover {
     border-radius: 6px;
 }
 
-/* ---------- AI Progress Bar (Di Bawah Tombol Aksi AI) ---------- */
 .ai-progress-wrap {
     width: 100%;
     flex-basis: 100%;
@@ -1160,7 +1115,6 @@ main table tbody tr:hover {
     background: #059669;
 }
 
-/* ---------- Utility Polyfills (Menjamin Kelas Baru Tanpa Rebuild Tailwind) ---------- */
 .shadow-xs { box-shadow: var(--shadow-xs); }
 .border-slate-800\/80 { border-color: rgba(30, 41, 59, 0.8); }
 .bg-slate-800\/80 { background-color: rgba(30, 41, 59, 0.8); }
@@ -1196,12 +1150,10 @@ main table tbody tr:hover {
     .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* Preferensi Aksesibilitas Gerak */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-/* Mode Cetak Dokumen Resmi */
 @media print {
     .sidebar-overlay, .auth-gate, #modalProfile, .mobile-bottom-nav, #toastContainer, .skip-link { display: none !important; }
     #mainContainer { background: #ffffff !important; }

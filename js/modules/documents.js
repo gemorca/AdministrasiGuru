@@ -1,13 +1,10 @@
-// js/modules/documents.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
-        // --- TAHAP 20 LOGIC : MANAJEMEN SURAT & DOKUMEN RESMI ---
         function renderDocuments() {
             let q = document.getElementById('searchDoc')?.value.toLowerCase() || '';
             let tbody = document.getElementById('documentTableBody');
             if (!tbody) return;
-            
+
             let filtered = docList.filter(d => d.docNumber.toLowerCase().includes(q) || d.type.toLowerCase().includes(q));
-            
+
             tbody.innerHTML = filtered.length ? filtered.map((d, idx) => {
                 let st = students.find(s => s.id === d.studentId);
                 let stName = st ? st.name : 'Peserta Didik Tidak Ditemukan';
@@ -38,12 +35,12 @@
             if(form) form.reset();
             let elId = document.getElementById('docId');
             if (elId) elId.value = '';
-            
+
             let selSt = document.getElementById('docStudentId');
             if(selSt) {
                 selSt.innerHTML = students.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.nis)})</option>`).join('');
             }
-            
+
             let d = document.getElementById('docDate');
             if(d) d.value = new Date().toISOString().split('T')[0];
 
@@ -62,7 +59,7 @@
             } else if (titleEl) {
                 titleEl.innerText = 'Buat Surat Resmi Baru';
             }
-            
+
             document.getElementById('modalDocument').classList.remove('hidden');
         }
 
@@ -82,7 +79,7 @@
                 return pii.restore(AITasks.surat.normalize(r.data.isi));
             });
             if (!out) return;
-            // Draf: hanya mengisi kolom isi. Nomor, kop, tanggal, tanda tangan tetap dari aplikasi. Tersimpan saat guru menyimpan surat.
+
             document.getElementById('docContent').value = out;
             showModal("Draf Siap", "Draf isi surat sudah masuk ke kolom isi. Periksa dan ubah bila perlu sebelum menyimpan.", "✨");
         }
@@ -96,7 +93,7 @@
             let studentId = document.getElementById('docStudentId').value;
             let date = document.getElementById('docDate').value;
             let content = document.getElementById('docContent').value.trim();
-            
+
             let idx = id ? allDocuments.findIndex(d => d.id === id) : -1;
             if (idx >= 0) {
                 Object.assign(allDocuments[idx], { studentId, docNumber, type, date, content });
@@ -139,47 +136,42 @@
                 showModal("Sukses", "Seluruh surat resmi pada kelas ini telah dikosongkan.", "✅");
             });
         }
-        
+
         function printFormalLetter(id) {
             let doc = docList.find(d => d.id === id);
             if(!doc) return;
             let st = students.find(s => s.id === doc.studentId);
-            
-            // Format Tanggal Lokal
+
             const options = { year: 'numeric', month: 'long', day: 'numeric' };
             const dt = new Date(doc.date);
             const formattedDate = dt.toLocaleDateString('id-ID', options);
-            
+
             document.getElementById('plNumber').innerText = doc.docNumber;
             document.getElementById('plSubject').innerText = doc.type;
             document.getElementById('plStudentName').innerText = st ? st.name : '-';
-            document.getElementById('plDateStr').innerText = `Gorontalo, ${formattedDate}`; // Ubah ke nama kota dinamis jika ada di pengaturan
-            
-            // Format Paragraf (replace newline with <br> and wrap in styling)
+            document.getElementById('plDateStr').innerText = `Gorontalo, ${formattedDate}`;
+
             let formattedContent = doc.content.split('\n\n').map(p => `<p class="indent-8">${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
             document.getElementById('plContent').innerHTML = formattedContent;
-            
-            // Data Setup Sekolah
+
             document.getElementById('plSchool').innerText = settings.school;
             document.getElementById('plPrincipal').innerText = settings.principal || '(Nama Kepala Sekolah)';
             document.getElementById('plNipPrincipal').innerText = settings.nipPrincipal || '-';
             document.getElementById('plTeacher').innerText = settings.teacher || '(Nama Guru)';
             document.getElementById('plNipTeacher').innerText = settings.nipTeacher || '-';
-            
-            // Hide standard UI elements, show only print canvas
+
             let canvas = document.getElementById('printLetterCanvas');
             let listContainer = document.getElementById('docListContainer');
-            
+
             canvas.classList.remove('hidden');
             listContainer.classList.add('hidden');
-            
+
             let targetView = document.getElementById('view-documents');
             targetView.classList.add('active-print');
-            
+
             setTimeout(() => {
                 window.print();
-                
-                // Restore UI after print dialog closes
+
                 canvas.classList.add('hidden');
                 listContainer.classList.remove('hidden');
                 targetView.classList.remove('active-print');
@@ -187,27 +179,25 @@
         }
 
         function printReport(viewId, title) {
-            // Mengatur teks judul dokumen dan informasi kelas
+
             let elTitle = document.getElementById('printDocTitle');
             if (elTitle) elTitle.innerText = title;
-            
+
             let elSchool = document.getElementById('printSchoolName');
             if (elSchool) elSchool.innerText = settings.school || "NAMA SEKOLAH";
-            
+
             let clsObj = classes.find(c => c.classId === activeClassId);
             let clsName = clsObj ? clsObj.className : '-';
             let elSubInfo = document.getElementById('printSubInfo');
             if (elSubInfo) elSubInfo.innerText = `${settings.subject || '-'} | Kelas ${clsName} | Semester ${settings.semester || '-'} | ${settings.academicYear || '-'}`;
 
-            // Atur agar hanya view yang ditargetkan yang muncul di mode print
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-print'));
             let targetView = document.getElementById(viewId);
             if (targetView) targetView.classList.add('active-print');
-            
+
             setTimeout(() => {
                 window.print();
-                
-                // Setelah print selesai, kembalikan ke view yang sedang aktif
+
                 document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-print'));
                 let activeView = document.querySelector('.view-section.active');
                 if (activeView) activeView.classList.add('active-print');
@@ -220,8 +210,7 @@
                 showModal("Peringatan", "Modul Ajar belum digenerate.", "⚠️");
                 return;
             }
-            
-            // Format HTML yang ditoleransi Word (.doc)
+
             let preHtml = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Modul Ajar</title></head><body>";
             let postHtml = "</body></html>";
             let html = preHtml + content + postHtml;
@@ -229,14 +218,14 @@
             let blob = new Blob(['\ufeff', html], {
                 type: 'application/msword'
             });
-            
+
             let link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            
+
             let clsObj = classes.find(c => c.classId === activeClassId);
             let clsName = clsObj ? clsObj.className : '';
             link.download = `Modul_Ajar_${settings.subject}_${clsName}.doc`;
-            
+
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);

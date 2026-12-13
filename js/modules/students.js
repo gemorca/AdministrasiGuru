@@ -1,5 +1,3 @@
-// js/modules/students.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function requireAdminStudentAction() {
             if (typeof Cloud !== 'undefined' && !Cloud.isAdmin()) {
                 showModal("Akses Dibatasi", "Data peserta didik merupakan data sekolah yang dikelola oleh Admin Sekolah.", "🔒");
@@ -48,7 +46,7 @@
             let clsObj = classes.find(c => c.classId === activeClassId);
             let elClass = document.getElementById('stClass');
             if (elClass) elClass.value = clsObj ? clsObj.className : '';
-            
+
             if (id && typeof id === 'string') {
                 let s = students.find(x => x.id === id);
                 if (s) {
@@ -59,7 +57,7 @@
                     document.getElementById('stClass').value = s.class;
                 }
             }
-            
+
             let modal = document.getElementById('modalStudent');
             if(modal) modal.classList.remove('hidden');
         }
@@ -90,7 +88,7 @@
                 let data = { id, periodId: activePeriodId, classId: activeClassId, nis, name, gender, class: clsObj ? clsObj.className : clsName };
                 allStudents.push(data);
             }
-            
+
             saveAllData();
             loadActiveContextData();
             document.getElementById('modalStudent').classList.add('hidden');

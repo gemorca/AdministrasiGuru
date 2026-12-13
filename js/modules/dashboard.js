@@ -1,5 +1,3 @@
-// js/modules/dashboard.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function renderDashboard() {
             let elTot = document.getElementById('dTotalSiswa');
             if (elTot) elTot.innerText = students.length;

@@ -1,13 +1,3 @@
-/**
- * Pembaca dokumen referensi untuk AI (CP, modul ajar, kisi-kisi).
- *
- *   TXT / MD / CSV : dibaca sebagai teks.
- *   DOCX           : teks diekstrak di browser (zip + word/document.xml), tanpa pustaka luar.
- *   PDF            : dikirim apa adanya (base64) ke Gemini yang membaca PDF langsung.
- *   DOC (lama)     : DITOLAK. Format biner lama tidak dapat dibaca; minta simpan sebagai DOCX atau PDF.
- *
- * Hasil hanya disimpan di memori sesi (bukan localStorage). Pesan "berhasil" hanya muncul bila benar-benar terbaca.
- */
 const AIFiles = (() => {
     const MAX_BYTES = 10 * 1024 * 1024;
     const MAX_TEXT_CHARS = 60000;
@@ -95,10 +85,6 @@ const AIFiles = (() => {
         return { text: text.slice(0, MAX_TEXT_CHARS), truncated: true };
     }
 
-    /**
-     * @returns { name, kind: 'text'|'pdf', size, text?, inline?:{mimeType,data}, truncated }
-     * @throws FileError(code: TOO_BIG | EMPTY | OLD_DOC | UNSUPPORTED | BAD_FILE)
-     */
     async function read(file) {
         if (!file) throw new FileError('EMPTY', 'Tidak ada file dipilih.');
         const e = ext(file.name);

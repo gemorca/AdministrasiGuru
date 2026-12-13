@@ -1,26 +1,13 @@
-/**
- * Logika penilaian murni (tanpa DOM, tanpa penyimpanan). Dapat diuji di Node.
- *
- * Aturan:
- *  - Nilai akhir = jumlah(komponen x bobot). Bobot dibaca dari Pengaturan dan harus total 100.
- *  - Komponen kosong TIDAK diganti angka bawaan. Kebijakan di Pengaturan (missingPolicy):
- *      'incomplete' : nilai akhir tidak dihitung, status "Belum Lengkap" (bawaan)
- *      'partial'    : bobot dinormalkan ke komponen yang ada, ditandai "Sementara"
- *  - Penalti kehadiran opsional: bila persentase hadir < ambang, nilai dikali (hadir / ambang).
- *  - Syarat tuntas: nilai akhir >= KKTP, dan (opsional) kehadiran >= ambang.
- *  - Nilai remedial (opsional, remedialMode 'kktp'): bila siswa lulus remedial, nilai akhir
- *    dinaikkan paling tinggi sampai KKTP.
- */
 const Grading = (() => {
     const DEFAULTS = {
         kktp: 75,
         wForm: 30, wSum: 30, wUts: 20, wUas: 20,
-        missingPolicy: 'incomplete',   // 'incomplete' | 'partial'
-        attMin: 80,                    // ambang kehadiran (%)
-        attPenalty: true,              // kurangi nilai jika hadir < ambang
-        attRequiredToPass: true,       // hadir >= ambang menjadi syarat tuntas
+        missingPolicy: 'incomplete',
+        attMin: 80,
+        attPenalty: true,
+        attRequiredToPass: true,
         predA: 90, predB: 80, predC: 70,
-        remedialMode: 'catat'          // 'catat' | 'kktp'
+        remedialMode: 'catat'
     };
 
     const num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
@@ -30,7 +17,6 @@ const Grading = (() => {
         return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
     };
 
-    /** Gabungkan pengaturan pengguna dengan nilai bawaan; nilai tidak valid diabaikan. */
     function config(settings) {
         const s = settings || {};
         const c = { ...DEFAULTS };
@@ -43,7 +29,6 @@ const Grading = (() => {
         return c;
     }
 
-    /** Validasi pengaturan. Mengembalikan daftar pesan galat (kosong = valid). */
     function validate(cfg) {
         const errs = [];
         const w = [cfg.wForm, cfg.wSum, cfg.wUts, cfg.wUas];
@@ -64,23 +49,6 @@ const Grading = (() => {
         return final >= cfg.predA ? 'A' : final >= cfg.predB ? 'B' : final >= cfg.predC ? 'C' : 'D';
     }
 
-    /**
-     * @param input {
-     *   formatif: number[], sumatif: number[],   // nilai per asesmen; kosong/null diabaikan
-     *   uts: number|null, uas: number|null,
-     *   attPct: number,                         // 0..100
-     *   remedialScore?: number|null             // nilai remedial terbaru (opsional)
-     * }
-     * @returns {
-     *   f, sum, uts, uas, attPct,              // komponen (null bila kosong)
-     *   missing: string[],                      // komponen yang kosong: 'Formatif','Sumatif','UTS','UAS'
-     *   complete: boolean, partial: boolean,
-     *   base: number|null, final: number|null,
-     *   passed: boolean, pred: string,
-     *   status: 'Tuntas'|'Belum Tuntas'|'Belum Lengkap'|'Sementara',
-     *   penalized: boolean, remedialApplied: boolean
-     * }
-     */
     function compute(input, settings) {
         const cfg = config(settings);
         const f = avg(input.formatif || []);
@@ -114,7 +82,7 @@ const Grading = (() => {
             base = present.reduce((a, p) => a + p.v * p.w, 0) / wsum;
             out.partial = true;
         } else {
-            return out; // belum lengkap: tidak ada nilai akhir
+            return out;
         }
 
         let final = base;

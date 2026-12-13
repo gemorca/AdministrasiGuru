@@ -1,9 +1,3 @@
-/**
- * Pembuat ID unik.
- * Format: PREFIX-<uuid v4>. Prefix dipertahankan agar mudah dibaca saat debugging
- * dan kompatibel dengan data lama yang memakai format PREFIX-<angka>.
- * ID lama TIDAK diubah oleh migrasi.
- */
 function genId(prefix) {
     let u;
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {

@@ -1,5 +1,3 @@
-// js/app/app.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function initApp() {
             const isCloud = typeof Cloud !== 'undefined' && Cloud.enabled;
             Store.migrate();
@@ -42,7 +40,6 @@
             const hasSavedStudents = Store.has('g_stu');
             readAllCollectionsFromStore();
 
-            // Mode lokal memakai 2 siswa contoh hanya saat pertama kali dijalankan (belum pernah disimpan).
             if (!isCloud && !hasSavedStudents && allStudents.length === 0 && activeClassId) {
                 allStudents.push({ id: 'STU-1', periodId: activePeriodId, classId: activeClassId, nis: '1001', name: 'Ahmad Fauzan', gender: 'L', class: 'VII.1' });
                 allStudents.push({ id: 'STU-2', periodId: activePeriodId, classId: activeClassId, nis: '1002', name: 'Siti Aminah', gender: 'P', class: 'VII.1' });
@@ -89,12 +86,12 @@
             allRaporDescriptions = Store.read('g_rdesc', []);
             allSchedules = Store.read('g_sch', []);
             allJournals = Store.read('g_jour', []);
-            allP5Projects = Store.read('g_p5_proj', []); // Tahap 18
+            allP5Projects = Store.read('g_p5_proj', []);
             allAssignments = Store.read('g_assign', []);
             allSubmissions = Store.read('g_submit', []);
-            allGuardians = Store.read('g_guardians', []); // Tahap 19
-            allCommunications = Store.read('g_communications', []); // Tahap 19
-            allDocuments = Store.read('g_docs', []); // Tahap 20
+            allGuardians = Store.read('g_guardians', []);
+            allCommunications = Store.read('g_communications', []);
+            allDocuments = Store.read('g_docs', []);
             allDailyTests = Store.read('g_dt', []);
             allDailyScores = Store.read('g_dts', []);
         }
@@ -142,15 +139,15 @@
             questionList = allQuestions.filter(q => q.periodId === activePeriodId);
             schedules = allSchedules.filter(s => s.periodId === activePeriodId);
             journals = allJournals.filter(j => j.periodId === activePeriodId && matchCls(j.classId));
-            p5List = allP5Projects.filter(p => p.periodId === activePeriodId); // Tahap 18
+            p5List = allP5Projects.filter(p => p.periodId === activePeriodId);
             assignments = allAssignments.filter(a => a.periodId === activePeriodId && matchCls(a.classId));
             let assignIds = assignments.map(a => a.id);
             submissions = allSubmissions.filter(sub => assignIds.includes(sub.assignmentId));
-            
+
             guardians = allGuardians.filter(g => g.periodId === activePeriodId);
             communications = allCommunications.filter(c => c.periodId === activePeriodId && matchCls(c.classId));
-            docList = allDocuments.filter(d => d.periodId === activePeriodId && matchCls(d.classId)); // Tahap 20
-            
+            docList = allDocuments.filter(d => d.periodId === activePeriodId && matchCls(d.classId));
+
             dailyTests = allDailyTests.filter(d => d.periodId === activePeriodId && matchCls(d.classId));
             let dtIds = dailyTests.map(d => d.id);
             dailyScores = allDailyScores.filter(s => dtIds.includes(s.testId));
@@ -177,12 +174,12 @@
             Store.write('g_rdesc', allRaporDescriptions);
             Store.write('g_sch', allSchedules);
             Store.write('g_jour', allJournals);
-            Store.write('g_p5_proj', allP5Projects); // Tahap 18
-            Store.write('g_assign', allAssignments); // Tahap 18
-            Store.write('g_submit', allSubmissions); // Tahap 18
-            Store.write('g_guardians', allGuardians); // Tahap 19
-            Store.write('g_communications', allCommunications); // Tahap 19
-            Store.write('g_docs', allDocuments); // Tahap 20
+            Store.write('g_p5_proj', allP5Projects);
+            Store.write('g_assign', allAssignments);
+            Store.write('g_submit', allSubmissions);
+            Store.write('g_guardians', allGuardians);
+            Store.write('g_communications', allCommunications);
+            Store.write('g_docs', allDocuments);
             Store.write('g_dt', allDailyTests);
             Store.write('g_dts', allDailyScores);
         }
@@ -271,7 +268,7 @@
             if (elInfo) elInfo.innerText = `${settings.subject} | Fase ${settings.fase} | KKTP: ${settings.kktp}`;
             let elTeacher = document.getElementById('headerTeacher');
             if (elTeacher) elTeacher.innerText = settings.teacher;
-            
+
             let active = periods.find(p => p.id === activePeriodId);
             let pName = active ? `${active.year} - ${active.semester}` : '-';
             let elPer = document.getElementById('headerActivePeriod');
@@ -325,9 +322,9 @@
             if (viewId === 'classes') renderClasses();
             if (viewId === 'schedule') renderSchedule();
             if (viewId === 'curriculum') renderCurriculum();
-            if (viewId === 'p5') renderP5(); // TAHAP 18
-            if (viewId === 'assignments') renderAssignments(); // TAHAP 18
-            if (viewId === 'communication') { // TAHAP 19
+            if (viewId === 'p5') renderP5();
+            if (viewId === 'assignments') renderAssignments();
+            if (viewId === 'communication') {
                 renderGuardians();
                 renderCommunications();
                 let pSel = document.getElementById('progStudentSelect');
@@ -346,6 +343,6 @@
             if (viewId === 'portfolio') renderPortfolio();
             if (viewId === 'hasbi-rapor') initRaporModule();
             if (viewId === 'jurnal-refleksi') renderJournals();
-            if (viewId === 'documents') renderDocuments(); // TAHAP 20
+            if (viewId === 'documents') renderDocuments();
             if (viewId === 'settings') renderSettings();
         }

@@ -1,17 +1,9 @@
-/**
- * Gerbang login/register, status Cloud, alur koneksi pertama / ganti akun, status sinkronisasi header,
- * pembatasan antarmuka berdasarkan peran (Admin vs Guru), dan manajemen anggota sekolah.
- *
- * Backend: Google Spreadsheet lewat Apps Script (js/core/remote-sheets.js).
- * Aktif bila `APP_CONFIG.sheetsUrl` terisi. Tanpa itu, `Cloud.enabled === false` dan
- * `Cloud.isAdmin() === true` sehingga mode lokal satu pengguna berjalan persis seperti semula.
- */
 const Cloud = {
     enabled: false,
     ready: false,
-    role: null,      // 'admin' | 'teacher' | null
-    user: null,      // { id, email, name } | null
-    school: null,    // { id, name } | null
+    role: null,
+    user: null,
+    school: null,
     isAdmin() {
         return !this.enabled || this.role === 'admin';
     }
@@ -36,10 +28,9 @@ const Auth = (() => {
     let unsubSync = null;
     let appInitialized = false;
     let bootingSession = false;
-    let pendingDecision = null; // resolver Promise untuk konfirmasi ganti akun / unggah data lokal
+    let pendingDecision = null;
     let regStatus = { hasUsers: true, needsCode: false, schoolName: '' };
 
-    // ---------- Pelacak Tanpa Aktivitas (Auto-Logout 15 Menit) ----------
     const LAST_ACTIVE_KEY = 'ag_last_active_at';
     const DEFAULT_IDLE_MINUTES = 15;
     let idleTimer = null;
@@ -79,7 +70,7 @@ const Auth = (() => {
         const limit = idleLimitMs();
         if (limit <= 0) return false;
         const last = readLastActive();
-        if (!last) return true; // sesi lama yang belum memiliki cap aktivitas dianggap kedaluwarsa
+        if (!last) return true;
         return (Date.now() - last) >= limit;
     }
 
@@ -108,7 +99,7 @@ const Auth = (() => {
 
     function onUserActivity() {
         if (!Cloud.enabled || !Cloud.ready || idleLoggingOut) return;
-        // Bila perangkat baru bangun dari mode tidur dan sudah melewati batas 15 menit, langsung keluarkan
+
         if (isIdleExpired()) {
             triggerIdleLogout();
             return;
@@ -213,12 +204,11 @@ const Auth = (() => {
         res(choice);
     }
 
-    // ---------- tampilan form ----------
     async function refreshRegStatus() {
         try {
             const s = await remote.status();
             if (s && s.ok) regStatus = s;
-        } catch (_) { /* biarkan bawaan; server akan menolak bila perlu */ }
+        } catch (_) {  }
         const codeRow = $('regCodeRow');
         if (codeRow) codeRow.classList.toggle('hidden', !regStatus.needsCode || !regStatus.hasUsers);
         const schoolRow = $('regSchoolRow');
@@ -230,8 +220,7 @@ const Auth = (() => {
         renderGoogle();
     }
 
-    // ---------- Masuk dengan Google (Google Identity Services) ----------
-    let pendingGoogle = null; // { credential } saat akun Google baru perlu melengkapi pendaftaran
+    let pendingGoogle = null;
     let gisReady = false;
     function googleClientId() {
         return String(regStatus.googleClientId || (window.APP_CONFIG && window.APP_CONFIG.googleClientId) || '').trim();
@@ -251,7 +240,7 @@ const Auth = (() => {
         const cid = googleClientId();
         const rows = document.querySelectorAll('.googleRow');
         if (!cid) { rows.forEach(r => r.classList.add('hidden')); return; }
-        // Tombol Google hanya bekerja dari http(s) (bukan file://) dan origin harus terdaftar di Google Cloud.
+
         if (!/^https?:$/.test(location.protocol)) { rows.forEach(r => r.classList.add('hidden')); return; }
         try { await loadGis(); } catch (_) { rows.forEach(r => r.classList.add('hidden')); return; }
         if (!gisReady) {
@@ -323,7 +312,6 @@ const Auth = (() => {
         if (btn) btn.innerText = show ? 'Sembunyikan' : 'Tampilkan';
     }
 
-    // ---------- alur utama ----------
     async function boot() {
         Cloud.enabled = isCloudConfigured();
         if (!Cloud.enabled) return false;
@@ -347,7 +335,6 @@ const Auth = (() => {
             });
         }
 
-        // Cek kedaluwarsa tanpa aktivitas (termasuk sesi lama dari hari sebelumnya saat browser dibuka lagi)
         const existingToken = typeof remote.sessionToken === 'function' ? remote.sessionToken() : '';
         if (existingToken && isIdleExpired()) {
             clearActivity();
@@ -477,7 +464,6 @@ const Auth = (() => {
 
             const prevAccount = Store.metaGet(META_ACCOUNT, null);
 
-            // 1. Cek pergantian akun di perangkat yang sama
             if (prevAccount && prevAccount.userId && prevAccount.userId !== Cloud.user.id) {
                 const prevEl = $('authSwitchPrevEmail');
                 const nextEl = $('authSwitchNextEmail');
@@ -492,7 +478,7 @@ const Auth = (() => {
                 setLoadingText('Membersihkan data lokal akun sebelumnya...');
                 await Store.wipe();
             } else if (!prevAccount && hasPreExistingLocalData()) {
-                // 2. Koneksi pertama: ada data lokal lama sebelum mode cloud
+
                 const descEl = $('authFirstSyncDesc');
                 if (descEl) {
                     descEl.innerText = Cloud.isAdmin()
@@ -510,7 +496,7 @@ const Auth = (() => {
                     Sync.configure({ remote, userId: Cloud.user.id, role: Cloud.role, onRemoteApplied: handleRemoteApplied });
                     Sync.enqueueAll({ userId: Cloud.user.id, role: Cloud.role });
                     if (!Cloud.isAdmin()) {
-                        // Bersihkan data sekolah lokal lama agar digantikan data sekolah resmi saat tarik awal
+
                         Store.write('g_per', [], { silent: true });
                         Store.write('g_cls', [], { silent: true });
                         Store.write('g_stu', [], { silent: true });
@@ -526,14 +512,11 @@ const Auth = (() => {
                 schoolId: Cloud.school.id
             });
 
-            // 3. Tarik awal SEBELUM initApp()
             setLoadingText('Menarik data sekolah dan administrasi Anda...');
             Sync.use({ store: Store });
             Sync.configure({ remote, userId: Cloud.user.id, role: Cloud.role, onRemoteApplied: handleRemoteApplied });
             await Sync.pullAll();
 
-            // 4. Aktifkan pemantau perubahan Store SEBELUM initApp() agar data bawaan
-            //    (periode/kelas awal & pengaturan) langsung masuk antrean sinkronisasi Spreadsheet.
             if (unsubSync) { unsubSync(); unsubSync = null; }
             unsubSync = Sync.onStatus(renderSyncBadge);
             const pollMs = (window.APP_CONFIG && window.APP_CONFIG.syncPollMs !== undefined) ? window.APP_CONFIG.syncPollMs : 60000;
@@ -546,7 +529,6 @@ const Auth = (() => {
                 onRemoteApplied: handleRemoteApplied
             });
 
-            // 5. Jalankan aplikasi utama
             Cloud.ready = true;
             hideGate();
 
@@ -562,7 +544,6 @@ const Auth = (() => {
             applyRoleVisibility();
             renderHeader();
 
-            // Pastikan data lokal yang sempat tersimpan sebelum pemantau aktif ikut terdorong satu kali
             const bootSyncKey = 'sync_boot_fixed_v1_' + Cloud.user.id;
             if (!Store.metaGet(bootSyncKey, false)) {
                 Sync.enqueueAll({ userId: Cloud.user.id, role: Cloud.role });
@@ -589,7 +570,6 @@ const Auth = (() => {
         renderHeader();
     }
 
-    /** Menyembunyikan/menampilkan elemen bertanda data-admin-only sesuai peran aktif. */
     function applyRoleVisibility() {
         const admin = Cloud.isAdmin();
         document.querySelectorAll('[data-admin-only]').forEach(el => {
@@ -848,7 +828,7 @@ const Auth = (() => {
                         if (Cloud.school && settings.school && Cloud.isAdmin()) Cloud.school.name = settings.school;
                     }
                 } catch (_) {
-                    // Tetap lanjut menyimpan lokal & antrean sinkronisasi g_set bila server belum diperbarui
+
                     if (Cloud.user) Cloud.user.name = teacherName;
                 }
             }
@@ -1002,7 +982,6 @@ const Auth = (() => {
         return s ? s.accessToken : '';
     }
 
-    /** Keluar akun: selalu meminta konfirmasi pengguna terlebih dahulu, lalu menguras antrean sinkronisasi. */
     function logout() {
         if (!Cloud.enabled) return;
         closeUserMenu();
@@ -1040,8 +1019,6 @@ const Auth = (() => {
         handleSignedOutState();
         renderHeader();
     }
-
-    // ---------- Pengaturan & Manajemen Tim Sekolah (Admin) ----------
 
     function renderSettingsExtras() {
         applyRoleVisibility();

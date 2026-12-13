@@ -1,15 +1,9 @@
-/**
- * Validator JSON Schema (subset yang dipakai Gemini structured output). Murni, dapat diuji di Node.
- * Mendukung: type (termasuk array tipe), enum, required, properties, additionalProperties:false,
- * items, minItems, maxItems, minimum, maximum, minLength, anyOf.
- * validate(schema, value) -> array pesan galat (kosong = valid).
- */
 const Schema = (() => {
     function typeOf(v) {
         if (v === null) return 'null';
         if (Array.isArray(v)) return 'array';
         if (typeof v === 'number') return Number.isInteger(v) ? 'integer' : 'number';
-        return typeof v; // string, boolean, object
+        return typeof v;
     }
     function typeOk(t, v) {
         const a = typeOf(v);

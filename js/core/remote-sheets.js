@@ -1,12 +1,3 @@
-/**
- * Adaptor Google Spreadsheet (via Google Apps Script Web App) untuk login, register, dan sinkronisasi.
- * Antarmukanya sengaja sama dengan adaptor lama sehingga mesin Sync tidak berubah:
- *   getSession, signOut, push, pull, getRecord, listTeam, inviteMember, revokeInvite, setMemberRole, removeMember.
- * Tambahan: status, register, login, changePassword, resetMemberPassword, sessionToken, onAuthLost.
- *
- * Token sesi disimpan di localStorage perangkat (kunci terpisah dari data aplikasi); kata sandi tidak pernah disimpan.
- * Bila `window.RemoteAdapter` ada (suntikan uji), itu yang dipakai.
- */
 const RemoteSheets = (() => {
     const _Domain = (typeof SyncDomain !== 'undefined') ? SyncDomain : (typeof require === 'function' ? require('../domain/sync.js') : null);
     const TOKEN_KEY = 'ag_session_token';
@@ -26,7 +17,7 @@ const RemoteSheets = (() => {
             const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
             let res;
             try {
-                // text/plain menghindari preflight CORS yang tidak dijawab Apps Script.
+
                 res = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },

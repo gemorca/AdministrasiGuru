@@ -1,5 +1,3 @@
-// js/modules/journals.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function renderJournals() {
             let q = document.getElementById('searchJournal')?.value.toLowerCase() || '';
             let tbody = document.getElementById('journalTableBody');

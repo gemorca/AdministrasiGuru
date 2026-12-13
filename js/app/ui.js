@@ -1,7 +1,3 @@
-// js/app/ui.js
-// Sistem dialog informasi, panduan pengisian, dan konfirmasi kontekstual agar guru
-// langsung memahami apa yang sebenarnya terjadi tanpa mengira akunnya sedang error.
-
         const DIALOG_ICONS = {
             guide: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
             info: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
@@ -11,17 +7,12 @@
             confirm: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>'
         };
 
-        /**
-         * Menerjemahkan panggilan showModal(title, message, icon) menjadi tampilan kontekstual:
-         * membedakan panduan pengisian form, info data kosong, batasan peran, sukses, dan kendala teknis.
-         */
         function classifyModalContext(rawTitle, rawMessage, rawIcon) {
             const t = String(rawTitle || 'Informasi').trim();
             const m = String(rawMessage || '').trim();
             const lowT = t.toLowerCase();
             const lowM = m.toLowerCase();
 
-            // 1. Berhasil / Tersimpan / Draf Siap
             if (/^(sukses|berhasil|tersimpan|draf siap|profil diperbarui|terima kasih|dokumen terbaca|kisi-kisi terbaca)/i.test(t) || rawIcon === '✅' || rawIcon === '✨') {
                 return {
                     variant: 'success',
@@ -34,7 +25,6 @@
                 };
             }
 
-            // 2. Pengaturan AI belum diaktifkan
             if (/ai belum siap/i.test(t)) {
                 return {
                     variant: 'info',
@@ -54,7 +44,6 @@
                 };
             }
 
-            // 3. Pembatasan Peran (Guru Mapel mencoba mengubah data sekolah milik Admin)
             if (/akses dibatasi/i.test(t) || rawIcon === '🔒') {
                 return {
                     variant: 'access',
@@ -67,7 +56,6 @@
                 };
             }
 
-            // 4. Kendala teknis nyata (file rusak, kuota penuh, gagal jaringan/AI)
             if (/gagal|bermasalah|tidak dapat dibaca|hampir penuh|peringatan penyimpanan/i.test(lowT) || rawIcon === '❌') {
                 const isAi = /^ai gagal/i.test(t);
                 return {
@@ -90,7 +78,6 @@
                 };
             }
 
-            // 5. Panduan pengisian / langkah belum lengkap (sebelumnya berjudul generik "Peringatan" / "Perhatian")
             if (lowT === 'peringatan' || lowT === 'perhatian' || lowT === 'periksa isian') {
                 let friendlyTitle = 'Lengkapi Isian Terlebih Dahulu';
                 let focusId = null;
@@ -145,7 +132,6 @@
                 };
             }
 
-            // 6. Informasi umum / data masih kosong
             let infoShortcut = null;
             if (/bank soal masih kosong/i.test(lowM)) {
                 infoShortcut = { label: 'Buka Bank Soal', run: () => { if (typeof switchView === 'function') switchView('bank-soal'); } };
@@ -281,7 +267,6 @@
             closeConfirm();
         }
 
-        // ---------- Sidebar responsif (drawer di mobile & collapsible di desktop) ----------
         function isMobileLayout() { return window.matchMedia('(max-width: 767px)').matches; }
         function openSidebar() {
             const s = document.getElementById('sidebar'), o = document.getElementById('sidebarOverlay');
@@ -314,7 +299,6 @@
             } catch (_) {}
         })();
 
-        // ---------- Toast Ringkas Non-Blocking ----------
         function showToast(text, variant = 'success') {
             const box = document.getElementById('toastContainer');
             if (!box) return;
@@ -330,7 +314,6 @@
             }, 2800);
         }
 
-        // ---------- Tutup Modal Klik Backdrop & Escape + Pintasan '/' ----------
         document.addEventListener('click', e => {
             if (e.target.closest && e.target.closest('#navMenu button, #navMenu a')) closeSidebar();
             if (e.target && e.target.id && e.target.id.startsWith('modal') && e.target.classList.contains('fixed') && e.target.id !== 'modalConfirm') {

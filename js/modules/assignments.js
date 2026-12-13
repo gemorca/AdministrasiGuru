@@ -1,35 +1,31 @@
-// js/modules/assignments.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
-        // --- MANAJEMEN TUGAS & PENGUMPULAN (TAHAP 18) ---
         function renderAssignments() {
             let q = document.getElementById('searchAssignment')?.value.toLowerCase() || '';
             let tbody = document.getElementById('assignmentTableBody');
             let filtered = assignments.filter(a => a.title.toLowerCase().includes(q) || a.type.toLowerCase().includes(q));
-            
+
             let total = filtered.length;
             let active = filtered.filter(a => a.status === 'Aktif').length;
             let submittedCount = submissions.filter(s => s.status === 'Sudah' || s.status === 'Terlambat').length;
             let needReviewCount = submissions.filter(s => (s.status === 'Sudah' || s.status === 'Terlambat') && (s.score === null || s.score === undefined || s.score === '')).length;
-            
+
             document.getElementById('asgTotal').innerText = total;
             document.getElementById('asgActive').innerText = active;
             let elSubm = document.getElementById('asgSubmitted');
             if (elSubm) elSubm.innerText = submittedCount;
             let elRev = document.getElementById('asgNeedReview');
             if (elRev) elRev.innerText = needReviewCount;
-            
+
             if (!tbody) return;
             tbody.innerHTML = filtered.length ? filtered.map(a => {
                 let tp = tpList.find(t => t.tpId === a.tpId);
                 let tpCode = tp ? tp.code : '-';
-                
-                // Menghitung siswa yang sudah mengumpulkan/terlambat
+
                 let subs = submissions.filter(s => s.assignmentId === a.id && (s.status === 'Sudah' || s.status === 'Terlambat'));
                 let subCount = subs.length;
-                
+
                 let bgStat = a.status === 'Aktif' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600';
                 let rubricBadge = a.rubric ? '<span class="text-[9px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded border border-purple-200 ml-1 block mt-1 w-max">Terlampir Rubrik</span>' : '';
-                
+
                 return `
                 <tr class="hover:bg-slate-50 transition">
                     <td class="p-3"><span class="px-2 py-0.5 rounded text-xs font-bold border border-slate-200 bg-white text-slate-700">${esc(a.type)}</span></td>
@@ -75,7 +71,7 @@
                 if (sel && tpList.length) sel.value = tpList[0].tpId;
                 if (titleEl) titleEl.innerText = 'Tambah Tugas / LKPD Baru';
             }
-            
+
             document.getElementById('modalAssignment').classList.remove('hidden');
         }
 
@@ -175,20 +171,20 @@
                 if (typeof renderPortfolio === 'function') renderPortfolio();
             });
         }
-        
+
         function openSubmissions(asgId) {
             let asg = assignments.find(a => a.id === asgId);
             if(!asg) return;
             document.getElementById('submTitle').innerText = "Penilaian: " + asg.title;
             document.getElementById('currentSubmAsgId').value = asgId;
-            
+
             let tbody = document.getElementById('submissionsTableBody');
             tbody.innerHTML = students.map((s, idx) => {
                 let sub = submissions.find(subm => subm.studentId === s.id && subm.assignmentId === asgId);
                 let stat = sub ? sub.status : 'Belum';
                 let score = sub && sub.score !== null && sub.score !== undefined ? sub.score : '';
                 let fb = sub ? (sub.feedback || '') : '';
-                
+
                 return `
                 <tr class="hover:bg-slate-50 transition">
                     <td class="p-3 text-xs text-slate-500 text-center">${idx + 1}</td>
@@ -210,7 +206,7 @@
                 </tr>
                 `;
             }).join('');
-            
+
             document.getElementById('modalSubmissions').classList.remove('hidden');
         }
 
@@ -224,9 +220,9 @@
                 let scoreRaw = document.getElementById(`subm_score_${s.id}`).value;
                 let score = scoreRaw !== '' ? parseInt(scoreRaw) : null;
                 let fb = document.getElementById(`subm_fb_${s.id}`).value.trim();
-                
+
                 let existingIdx = allSubmissions.findIndex(sub => sub.studentId === s.id && sub.assignmentId === asgId);
-                
+
                 if(stat !== 'Belum' || score !== null || fb !== '') {
                     changesMade = true;
                     if(existingIdx >= 0) {
@@ -246,21 +242,21 @@
                         });
                     }
                 } else if(existingIdx >= 0) {
-                    // Reverted back to empty state
+
                     allSubmissions[existingIdx].status = 'Belum';
                     allSubmissions[existingIdx].score = null;
                     allSubmissions[existingIdx].feedback = '';
                     changesMade = true;
                 }
             });
-            
+
             if(changesMade) {
                 saveAllData();
                 loadActiveContextData();
                 renderAssignments();
-                renderPortfolio(); // Update the portfolio count if open
+                renderPortfolio();
             }
-            
+
             document.getElementById('modalSubmissions').classList.add('hidden');
             showModal("Berhasil Disimpan", "Data pengumpulan, nilai, dan catatan tugas telah direkap.", "✅");
         }

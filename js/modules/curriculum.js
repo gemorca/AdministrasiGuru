@@ -1,9 +1,7 @@
-// js/modules/curriculum.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function importTP(e) {
             let file = e.target.files[0];
             if (!file) return;
-            
+
             let reader = new FileReader();
             reader.onload = function(evt) {
                 let lines = evt.target.result.split('\n').map(l => l.trim()).filter(l => l.length > 3);
@@ -16,24 +14,22 @@
                 let description = "Capaian Pembelajaran (Berdasarkan TP Unggahan Mandiri)";
                 let content = "Materi Kustom (Unggahan)";
                 let uniTp = lines.map((l, i) => `${i+1}. ${l}`).join('\n');
-                
-                // Menyimpan CP sebagai wadah utama
+
                 allCP.push({
-                    cpId, periodId: activePeriodId, element: "Materi Utama", description, cogLevel: 'C3 (Menerapkan)', 
+                    cpId, periodId: activePeriodId, element: "Materi Utama", description, cogLevel: 'C3 (Menerapkan)',
                     competence: "Menyesuaikan TP", content, uniTp, uniAtp: "-", uniIktp: uniTp, uniKktp: "-"
                 });
 
-                // Memecah menjadi baris TP tunggal agar masuk ke Generator
                 lines.forEach((line, idx) => {
                     let tpId_new = 'TP-' + cpId + '-' + (idx + 1);
                     let code = 'TP-M.' + (idx + 1);
-                    let desc = line.replace(/^\d+\.\s*/, '').trim(); // Hapus nomor di awal jika ada
+                    let desc = line.replace(/^\d+\.\s*/, '').trim();
                     allTP.push({
                         tpId: tpId_new, periodId: activePeriodId, cpId: cpId, code: code, hours: 2,
                         description: desc, atp: "-", iktp: desc, kktp: "-"
                     });
                 });
-                
+
                 saveAllData();
                 loadActiveContextData();
                 renderCurriculum();
@@ -41,13 +37,13 @@
                 showModal("Sukses", `Berhasil mengunggah dan memproses ${lines.length} Tujuan Pembelajaran secara mandiri. TP kini tersedia di Kurikulum dan Generator Modul Ajar.`, "✅");
             };
             reader.readAsText(file);
-            e.target.value = ''; // Reset form agar bisa upload ulang
+            e.target.value = '';
         }
 
         function renderCurriculum() {
             let tbody = document.getElementById('curriculumTableBody');
             if (!tbody) return;
-            
+
             tbody.innerHTML = cpList.length ? cpList.map(cp => `
                 <tr class="hover:bg-slate-50 transition border-b border-slate-300">
                     <td class="border border-slate-300 p-3 align-top">
@@ -89,7 +85,7 @@
             if(form) form.reset();
             let elId = document.getElementById('uniCpId');
             if(elId) elId.value = '';
-            
+
             if(id && typeof id === 'string') {
                 let c = allCP.find(x => x.cpId === id);
                 if(c) {
@@ -105,7 +101,7 @@
                     document.getElementById('uniKktp').value = c.uniKktp || '';
                 }
             }
-            
+
             let cpRefInd = document.getElementById('cpRefIndicator');
             let cpRefName = document.getElementById('cpRefName');
             if(cpRefInd && cpRefName) {
@@ -116,7 +112,7 @@
                     cpRefInd.classList.add('hidden');
                 }
             }
-            
+
             switchView('analisis-cp');
         }
 
@@ -160,7 +156,7 @@
             let uniAtp = document.getElementById('uniAtp').value.trim();
             let uniIktp = document.getElementById('uniIktp').value.trim();
             let uniKktp = document.getElementById('uniKktp').value.trim();
-            
+
             let existingIdx = allCP.findIndex(c => c.cpId === cpId);
             if(existingIdx >= 0) {
                 allCP[existingIdx].description = description;
@@ -175,42 +171,40 @@
             } else {
                 allCP.push({ cpId, periodId: activePeriodId, element, description, cogLevel, competence, content, uniTp, uniAtp, uniIktp, uniKktp });
             }
-            
-            // Auto sinkronisasi ke tabel allTP: memecah setiap baris Tujuan Pembelajaran menjadi TP terpisah!
-            allTP = allTP.filter(t => t.cpId !== cpId); // Hapus TP lama terkait CP ini untuk diperbarui
-            
+
+            allTP = allTP.filter(t => t.cpId !== cpId);
+
             let tpLines = uniTp.split('\n').filter(l => l.trim().length > 0);
             let atpLines = uniAtp.split('\n').filter(l => l.trim().length > 0);
             let iktpLines = uniIktp.split('\n').filter(l => l.trim().length > 0);
             let kktpLines = uniKktp.split('\n').filter(l => l.trim().length > 0);
-            
+
             tpLines.forEach((line, idx) => {
                 let tpId_new = 'TP-' + cpId + '-' + (idx + 1);
                 let code = 'TP-' + cpId.toString().slice(-4) + '.' + (idx + 1);
-                
-                // Membersihkan nomor di awal (misal "1. ")
+
                 let desc = line.replace(/^\d+\.\s*/, '').trim();
                 let atp = atpLines[idx] ? atpLines[idx].replace(/^\d+\.\s*/, '').trim() : '';
                 let iktp = iktpLines[idx] ? iktpLines[idx].replace(/^\d+\.\s*/, '').trim() : '';
                 let kktp = kktpLines[idx] ? kktpLines[idx].replace(/^\d+\.\s*/, '').trim() : '';
-                
-                allTP.push({ 
-                    tpId: tpId_new, 
-                    periodId: activePeriodId, 
-                    cpId: cpId, 
-                    code: code, 
-                    hours: 2, 
-                    description: desc, 
-                    atp: atp, 
-                    iktp: iktp, 
-                    kktp: kktp 
+
+                allTP.push({
+                    tpId: tpId_new,
+                    periodId: activePeriodId,
+                    cpId: cpId,
+                    code: code,
+                    hours: 2,
+                    description: desc,
+                    atp: atp,
+                    iktp: iktp,
+                    kktp: kktp
                 });
             });
 
             saveAllData();
             loadActiveContextData();
             switchView('curriculum');
-            renderGeneratorTab(); // Segarkan dropdown di Modul Ajar agar muncul satu per satu
+            renderGeneratorTab();
             showModal("Sukses Menyimpan", "Seluruh rancangan kurikulum berhasil direkam. TP telah dipisah satu per satu berdasarkan level kognitifnya!", "✅");
         }
 

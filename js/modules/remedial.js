@@ -1,6 +1,3 @@
-// js/modules/remedial.js
-// Remedial & Pengayaan (Tahap 1): tindak lanjut tersimpan di allFollowUps.
-
         function followUpsOf(stId) {
             return followUps.filter(f => f.studentId === stId).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
         }
@@ -145,7 +142,6 @@
             });
         }
 
-        // ---------- Rekomendasi AI (disetujui guru -> tersimpan ke tindak lanjut) ----------
         function weakTpsOf(stId, kktp) {
             let ids = new Set();
             assessments.forEach(a => {

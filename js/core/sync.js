@@ -1,13 +1,3 @@
-/**
- * Mesin sinkronisasi luring-daring (menghubungkan Store, SyncDomain, dan adaptor remote Supabase).
- *
- * Jaminan utama:
- *   - Antrean tersimpan di Store.metaSet('sync_queue') sehingga tahan muat ulang / browser ditutup.
- *   - Retry bertahap saat jaringan putus atau server gagal sementara.
- *   - Tarik berhalaman (paginated pull) memakai kursor seq dengan tumpang tindih ±50.
- *   - Data pending di antrean menang lokal (tidak ditimpa hasil tarik sebelum berhasil dikirim).
- *   - Tanpa gema: penulisan hasil tarik ke Store memakai { silent: true, keepStamps: true }.
- */
 const Sync = (() => {
     const _Domain = (typeof SyncDomain !== 'undefined') ? SyncDomain : require('../domain/sync.js');
 
@@ -123,7 +113,6 @@ const Sync = (() => {
         retryTimer = setTimeout(() => { retryTimer = null; syncNow().catch(() => {}); }, wait);
     }
 
-    /** Mengirim seluruh antrean dalam potongan batch. */
     async function pushAll() {
         if (!remote) return { pushed: 0, rejected: [] };
         let totalPushed = 0;
@@ -138,8 +127,7 @@ const Sync = (() => {
                 rejectedAll.push(...rej);
                 lastRejected = rej;
             }
-            // Keluarkan item batch yang sudah diproses (baik accepted maupun rejected karena RLS)
-            // sementara item baru yang mungkin masuk selama await tetap aman.
+
             const sentKeys = new Map(batch.map(it => [`${it.tbl}:${it.id}`, it.client_at]));
             const current = getQueue();
             const remaining = current.filter(it => {
@@ -152,7 +140,6 @@ const Sync = (() => {
         return { pushed: totalPushed, rejected: rejectedAll };
     }
 
-    /** Menarik seluruh halaman perubahan dari server memakai tumpang tindih kursor ±50. */
     async function pullAll() {
         if (!remote || !storeRef) return { changedTables: [], rows: 0 };
         const baseCursor = getCursor();
@@ -243,10 +230,6 @@ const Sync = (() => {
         return status();
     }
 
-    /**
-     * Memasukkan seluruh data lokal ke antrean unggah (koneksi pertama).
-     * Admin: semua tabel. Guru: hanya tabel milik guru (data sekolah diambil dari server).
-     */
     function enqueueAll(opts = {}) {
         if (!storeRef) return 0;
         const effRole = opts.role || role;
@@ -262,7 +245,6 @@ const Sync = (() => {
         return initial.length;
     }
 
-    /** Menunggu antrean kosong sebelum keluar akun (mencoba kirim bila masih ada). */
     async function waitUntilDrained(timeoutMs = 15000) {
         const deadline = Date.now() + timeoutMs;
         while (getQueue().length > 0 && Date.now() < deadline) {

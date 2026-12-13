@@ -1,20 +1,3 @@
-/**
- * Analisis butir soal (murni, tanpa DOM). Dapat diuji di Node.
- *
- * Input:
- *   items:   [{ max: number, key?: string }]   // max = skor maksimal butir; key = kunci (PG)
- *   students:[{ scores: (number|null)[], answers?: string[] }]
- *            scores[i] = skor perolehan butir i (PG: 0 atau 1)
- *
- * Output per butir:
- *   p        tingkat kesukaran = rata-rata skor / skor maks (0..1)
- *   pLabel   'Sukar' (<0,30) | 'Sedang' (0,30-0,70) | 'Mudah' (>0,70)
- *   d        daya pembeda = (rata-rata kelompok atas - kelompok bawah) / skor maks
- *   dLabel   'Sangat baik' (>=0,40) | 'Baik' (0,30-0,39) | 'Cukup' (0,20-0,29) | 'Kurang' (0,00-0,19) | 'Buruk' (<0)
- *   advice   rekomendasi singkat
- *   distractors (hanya PG, bila answers ada): { opsi: {n, atas, bawah} } + catatan pengecoh
- * Kelompok atas/bawah = 27% siswa berdasar total skor (minimal 1 siswa). Bila siswa < 10, hasil bersifat indikatif.
- */
 const ItemAnalysis = (() => {
     const round2 = v => Math.round(v * 100) / 100;
     const num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
@@ -82,7 +65,6 @@ const ItemAnalysis = (() => {
             result.items.push(row);
         }
 
-        // Reliabilitas KR-20, hanya bila semua butir dikotomus (skor 0/1) dan ada variansi
         const dichotomous = items.every((it, i) => (num(it.max) || 1) === 1 && students.every(s => [0, 1].includes(num(s.scores[i]) || 0)));
         if (dichotomous && k > 1 && n > 1) {
             const mean = totals.reduce((a, b) => a + b, 0) / n;
@@ -95,7 +77,6 @@ const ItemAnalysis = (() => {
         return result;
     }
 
-    /** Ubah data ulangan harian aplikasi (dt, dailyScores) menjadi masukan analyze(). */
     function fromDailyTest(dt, scoreRows) {
         const numeric = ['PGK', 'IS', 'MJD', 'UR'].includes(dt.type);
         const mk = dt.masterKey || Array(dt.qCount).fill('');

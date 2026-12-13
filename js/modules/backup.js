@@ -1,5 +1,3 @@
-// js/modules/backup.js
-// Backup v2 (Tahap 6). Logika murni ada di js/domain/backup.js; berkas ini hanya menghubungkan ke layar dan data aktif.
         function backupTables() {
             return {
                 periods, classes, students: allStudents, meetings: allMeetings, attendance: allAttendance,
@@ -26,7 +24,6 @@
             return [allScores, allAttendance, allAssessments, allMaterials, allQuestions, allJournals, allDailyScores, allCommunications, allDocuments].some(a => a.length > 0);
         }
 
-        /** Tampilkan atau sembunyikan pengingat backup (semua elemen .backup-reminder). */
         function renderBackupReminder() {
             let d = Backup.due(settings.lastBackupAt, new Date(), backupHasData());
             let msg = d.days === null ? 'Data Anda belum pernah di-backup. Unduh backup sekarang agar data aman.'

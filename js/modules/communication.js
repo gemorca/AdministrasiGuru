@@ -1,6 +1,3 @@
-// js/modules/communication.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
-        // --- TAHAP 19: KOMUNIKASI & LAYANAN ORANG TUA / WALI ---
         function switchCommTab(tabId) {
             document.querySelectorAll('.comm-content').forEach(el => el.classList.add('hidden'));
             document.querySelectorAll('.comm-tab-btn').forEach(btn => {
@@ -17,7 +14,7 @@
             let q = document.getElementById('searchGuardian')?.value.toLowerCase() || '';
             let tbody = document.getElementById('guardianTableBody');
             if (!tbody) return;
-            
+
             let html = '';
             students.forEach(st => {
                 let stGuards = guardians.filter(g => g.studentId === st.id);
@@ -139,16 +136,16 @@
             let q = document.getElementById('searchComm')?.value.toLowerCase() || '';
             let tbody = document.getElementById('communicationTableBody');
             if (!tbody) return;
-            
+
             let filtered = communications.filter(c => c.topic.toLowerCase().includes(q) || c.summary.toLowerCase().includes(q));
-            
+
             tbody.innerHTML = filtered.length ? filtered.map(c => {
                 let st = students.find(s => s.id === c.studentId);
                 let gd = guardians.find(g => g.id === c.guardianId);
                 let stName = st ? st.name : 'Unknown';
                 let gdName = gd ? gd.name : 'Unknown';
                 let bgStat = c.status === 'Selesai' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700';
-                
+
                 return `
                 <tr class="hover:bg-slate-50 transition border-b border-slate-50">
                     <td class="p-3 text-xs font-semibold">${c.date}</td>
@@ -181,13 +178,13 @@
             if(form) form.reset();
             let elId = document.getElementById('comId');
             if (elId) elId.value = '';
-            
+
             let selSt = document.getElementById('comStudentId');
             if(selSt) {
                 selSt.innerHTML = students.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
                 if (students.length > 0) updateCommGuardianOptions(students[0].id);
             }
-            
+
             let d = document.getElementById('comDate');
             if(d) d.value = new Date().toISOString().split('T')[0];
 
@@ -209,7 +206,7 @@
             } else if (titleEl) {
                 titleEl.innerText = 'Catat Riwayat Komunikasi';
             }
-            
+
             document.getElementById('modalCommunication').classList.remove('hidden');
         }
 
@@ -219,7 +216,7 @@
             let id = (elId && elId.value) ? elId.value : '';
             let studentId = document.getElementById('comStudentId').value;
             let guardianId = document.getElementById('comGuardianId').value;
-            
+
             if (!guardianId) {
                 showModal("Perhatian", "Peserta didik ini belum memiliki data wali. Harap tambahkan di tab Data Wali terlebih dahulu.", "⚠️");
                 return;
@@ -301,35 +298,31 @@
             let st = students.find(s => s.id === stId);
             if (!st) return;
 
-            // Identity
             document.getElementById('prName').innerText = st.name;
             document.getElementById('prNis').innerText = st.nis;
             document.getElementById('prClass').innerText = st.class;
             let active = periods.find(p => p.id === activePeriodId);
             document.getElementById('prPeriod').innerText = active ? `${active.semester} / ${active.year}` : '-';
             document.getElementById('prTeacher').innerText = settings.teacher;
-            
+
             let primGuard = guardians.find(g => g.studentId === st.id && g.isPrimary) || guardians.find(g => g.studentId === st.id);
             document.getElementById('prGuardian').innerText = primGuard ? primGuard.name : 'Belum Ada Data';
 
-            // Stats
             let att = calcAttStats(st.id);
             document.getElementById('prAttPct').innerText = `${att.pct}%`;
 
             let r = calcFinalScore(st.id);
             document.getElementById('prAvgScore').innerText = r.final !== null ? r.final : '0';
-            
+
             if (r.final !== null) {
                 document.getElementById('prPassStatus').innerHTML = r.passed ? '<span class="text-emerald-600">TUNTAS</span>' : '<span class="text-red-600">BELUM</span>';
             } else {
                 document.getElementById('prPassStatus').innerHTML = '-';
             }
 
-            // Tasks
             let stSubs = submissions.filter(s => s.studentId === st.id);
             document.getElementById('prTaskCount').innerText = `${stSubs.length} / ${assignments.length}`;
 
-            // Communication History
             let stComms = communications.filter(c => c.studentId === st.id);
             let commList = document.getElementById('prCommList');
             if (commList) {
@@ -337,8 +330,7 @@
                     <li><b>${c.date} (${esc(c.type)})</b>: Membahas ${esc(c.topic)}. <i>Tindak lanjut: ${esc(c.followUp || 'Tidak ada spesifik')}</i>. [${c.status}]</li>
                 `).join('') : `<li class="italic text-slate-400">Belum ada riwayat komunikasi tercatat pada periode ini.</li>`;
             }
-            
-            // Clear or Set Narrative
+
             let descObj = allRaporDescriptions.find(d => d.studentId === st.id && d.periodId === activePeriodId);
             let narEl = document.getElementById('prNarrative');
             if (narEl) narEl.value = descObj ? descObj.text : "";
@@ -360,7 +352,7 @@
                 return pii.restore(String(r.data.laporan).trim());
             });
             if (!out) return;
-            // Draf saja: masuk ke kolom teks, belum tersimpan sampai guru menekan Simpan.
+
             document.getElementById('prNarrative').value = out;
             showModal("Draf Siap", "Draf laporan perkembangan sudah masuk ke kolom catatan. Periksa dan ubah bila perlu, lalu tekan Simpan Catatan.", "✨");
         }

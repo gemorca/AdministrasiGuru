@@ -1,5 +1,3 @@
-// js/modules/scores.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function openAssessModal(type, editId = null) {
             let form = document.getElementById('formAssessment');
             if(form) form.reset();
@@ -13,13 +11,13 @@
             if(asmDisplay) asmDisplay.value = type;
             let titleEl = document.getElementById('modalAssessmentTitle');
             if (titleEl) titleEl.innerText = existing ? 'Edit Asesmen' : 'Tambah Asesmen Baru';
-            
+
             let nameField = document.getElementById('asmName');
             let topicInput = document.getElementById('asmTopicInputGroup');
             let tpInput = document.getElementById('asmTpInputGroup');
             let dateField = document.getElementById('asmDate');
             if (dateField) dateField.value = existing ? (existing.date || '') : new Date().toISOString().split('T')[0];
-            
+
             if (type === 'Formatif') {
                 if(tpInput) tpInput.classList.remove('hidden');
                 if(topicInput) topicInput.classList.add('hidden');
@@ -34,13 +32,13 @@
                 if(topicInput) topicInput.classList.remove('hidden');
                 if(nameField) nameField.value = existing ? existing.name : "Sumatif Lingkup Materi";
                 if (existing) document.getElementById('asmTopic').value = existing.topic || '';
-            } else { 
+            } else {
                 if(tpInput) tpInput.classList.add('hidden');
-                if(topicInput) topicInput.classList.add('hidden'); 
+                if(topicInput) topicInput.classList.add('hidden');
                 if(nameField) nameField.value = existing ? existing.name : type;
             }
             if (existing && elId) elId.value = existing.id;
-            
+
             let modal = document.getElementById('modalAssessment');
             if(modal) modal.classList.remove('hidden');
         }
@@ -95,7 +93,6 @@
             openScoreEntry(aId);
         }
 
-        // ---------- Pembaca nilai ----------
         function scoreOf(stId, asmId) {
             let s = scores.find(x => x.studentId === stId && x.assessmentId === asmId);
             if (!s || s.score === null || s.score === undefined || s.score === '' || isNaN(Number(s.score))) return null;
@@ -104,7 +101,6 @@
 
         function fmtScore(v) { return (v === null || v === undefined) ? '-' : v; }
 
-        // ---------- Daftar asesmen & input nilai ----------
         function renderAssessmentList() {
             let tbody = document.getElementById('assessmentListBody');
             if (!tbody) return;
@@ -234,7 +230,6 @@
             showModal('Sukses', `Nilai tersimpan: ${filled} terisi, ${entries.length - filled} kosong. Nilai kosong tidak dihitung sebagai 0.`, '✅');
         }
 
-        // ---------- Analisis sumatif (berdasarkan nilai nyata, tanpa pola jawaban rekaan) ----------
         function analyzeSumatif() {
             let tbody = document.getElementById('analisisSumatifBody');
             if (!tbody) return;
@@ -269,8 +264,6 @@
             document.getElementById('modalAnalisisSumatif').classList.remove('hidden');
         }
 
-        // ---------- Nilai akhir ----------
-        // Perhitungan ada di js/domain/grading.js. Fungsi ini hanya mengumpulkan data kelas aktif.
         function calcFinalScore(stId) {
             let byType = t => assessments.filter(a => a.type === t);
             let vals = t => byType(t).map(a => scoreOf(stId, a.id));
@@ -326,7 +319,7 @@
         function csvCell(v) {
             if (v === null || v === undefined) return '';
             let t = String(v);
-            if (/^([=+@]|-.)/.test(t)) t = "'" + t; // cegah injeksi rumus spreadsheet (tanda "-" tunggal aman)
+            if (/^([=+@]|-.)/.test(t)) t = "'" + t;
             return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
         }
 

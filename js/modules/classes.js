@@ -1,5 +1,3 @@
-// js/modules/classes.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function requireAdminClassAction() {
             if (typeof Cloud !== 'undefined' && !Cloud.isAdmin()) {
                 showModal("Akses Dibatasi", "Daftar kelas dan rombel merupakan data sekolah yang dikelola oleh Admin Sekolah.", "🔒");
@@ -33,13 +31,13 @@
             }).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Belum ada kelas terdaftar pada periode ini.</td></tr>`;
         }
 
-        function openModalClass(id = null) { 
+        function openModalClass(id = null) {
             if (!requireAdminClassAction()) return;
             let form = document.getElementById('formClass');
             if(form) form.reset();
             let elId = document.getElementById('clsId');
             if(elId) elId.value = '';
-            
+
             if (id && typeof id === 'string') {
                 let c = classes.find(x => x.classId === id);
                 if (c) {
@@ -49,7 +47,7 @@
                     document.getElementById('clsPhase').value = c.phase;
                 }
             }
-            document.getElementById('modalClass').classList.remove('hidden'); 
+            document.getElementById('modalClass').classList.remove('hidden');
         }
 
         function saveClass(e) {
@@ -60,7 +58,7 @@
             let cName = document.getElementById('clsName').value.trim();
             let grade = document.getElementById('clsGrade').value;
             let phase = document.getElementById('clsPhase').value.trim();
-            
+
             let existingIdx = classes.findIndex(c => c.classId === cId);
             if (existingIdx >= 0) {
                 classes[existingIdx].className = cName;
@@ -71,7 +69,7 @@
                 classes.push({ classId: cId, periodId: activePeriodId, className: cName, gradeLevel: grade, phase, status: 'active' });
                 if (!activeClassId) activeClassId = cId;
             }
-            
+
             saveAllData();
             loadActiveContextData();
             document.getElementById('modalClass').classList.add('hidden');
@@ -79,7 +77,7 @@
             updateHeader();
             showModal("Sukses", "Data kelas berhasil disimpan.", "✅");
         }
-        
+
         function deleteClass(id) {
             if (!requireAdminClassAction()) return;
             showConfirm("Apakah Anda yakin ingin menghapus kelas ini?" + (Integrity.describe(Integrity.classDeps(id)) || ' Tidak ada data terkait.') + " Disarankan Backup JSON terlebih dahulu.", () => {

@@ -1,5 +1,3 @@
-// js/modules/p5.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function updateProyekTopics() {
             let tema = document.getElementById('aiProyekTema').value;
             let topics = P5_THEMES[tema] || [];
@@ -23,7 +21,6 @@
             }
         }
 
-        // --- PROYEK DIMENSI PROFIL LULUSAN (AI) ---
         function renderP5() {
             let q = document.getElementById('searchP5')?.value.toLowerCase() || '';
             let tbody = document.getElementById('p5TableBody');
@@ -106,7 +103,7 @@
         function openModalProyekAI() {
             let form = document.getElementById('formProyekAI');
             if(form) form.reset();
-            updateProyekTopics(); // Inisialisasi topik berdasarkan tema awal
+            updateProyekTopics();
             let modal = document.getElementById('modalProyekAI');
             if(modal) modal.classList.remove('hidden');
         }
@@ -175,7 +172,7 @@
                 showModal("Sukses", "Seluruh proyek P5 telah dikosongkan.", "✅");
             });
         }
-        
+
         function renderModulP5(d, p, c) {
             const thCls = "border border-black p-2 font-bold bg-indigo-50 align-top text-indigo-900";
             const tdCls = "border border-black p-2 align-top";
@@ -242,20 +239,20 @@
                 showModal("Peringatan", "Modul Proyek belum digenerate.", "⚠️");
                 return;
             }
-            
+
             let preHtml = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Modul Proyek P5</title></head><body>";
             let postHtml = "</body></html>";
             let html = preHtml + content + postHtml;
 
             let blob = new Blob(['\ufeff', html], { type: 'application/msword' });
-            
+
             let link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            
+
             let clsObj = classes.find(c => c.classId === activeClassId);
             let clsName = clsObj ? clsObj.className : '';
             link.download = `Modul_Proyek_P5_${clsName}.doc`;
-            
+
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);

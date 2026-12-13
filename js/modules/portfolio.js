@@ -1,12 +1,10 @@
-// js/modules/portfolio.js
-// Dipecah dari sistem_administrasi_guru.html (Tahap 0). Skrip klasik: fungsi bersifat global.
         function renderPortfolio() {
             let q = document.getElementById('searchPortfolio')?.value.toLowerCase() || '';
             let tbody = document.getElementById('portfolioTableBody');
             if (!tbody) return;
-            
+
             let filtered = students.filter(s => s.name.toLowerCase().includes(q));
-            
+
             tbody.innerHTML = filtered.length ? filtered.map((s, idx) => {
                 let stSubs = (typeof submissions !== 'undefined') ? submissions.filter(sub => sub.studentId === s.id && (sub.status !== 'Belum' || sub.score !== null || sub.feedback)) : [];
                 let lastSub = stSubs[stSubs.length - 1];

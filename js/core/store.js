@@ -1,26 +1,9 @@
-/**
- * Lapisan penyimpanan tunggal. Semua akses localStorage lewat sini.
- *
- * Tanggung jawab:
- *  - read/write JSON dengan penanganan galat (data rusak tidak ditimpa diam-diam, kuota penuh dilaporkan).
- *  - cap metadata record: createdAt, updatedAt, ownerId (ownerId dipakai fitur login di Tahap 7).
- *  - migrasi skema bertahap dengan snapshot cadangan sebelum mengubah data.
- *  - perkiraan pemakaian penyimpanan.
- *
- * Penyimpanan fisik (Tahap 6): IndexedDB bila tersedia, dengan salinan di memori sehingga antarmuka
- * read/write tetap sinkron. Penulisan ke IndexedDB berjalan di latar (lihat flush()). Data lama di
- * localStorage diimpor sekali, diverifikasi, baru dihapus dari localStorage. Bila IndexedDB tidak
- * tersedia atau gagal dibuka, otomatis kembali ke localStorage (perilaku lama, batas ±5 MB).
- * Rahasia AI tetap di localStorage (kecil, terpisah dari data dan backup).
- * Panggil `await Store.init()` sekali sebelum memakai read/write.
- */
 const Store = (() => {
     const SCHEMA_KEY = 'g_schema';
     const SCHEMA_VERSION = 1;
     const BACKUP_KEY = 'g_backup_pre_v1';
-    const QUOTA_BYTES = 5 * 1024 * 1024; // perkiraan konservatif batas localStorage
+    const QUOTA_BYTES = 5 * 1024 * 1024;
 
-    // Kunci yang berisi DAFTAR record. 'g_set' berisi objek pengaturan.
     const LIST_KEYS = [
         'g_per', 'g_cls', 'g_stu', 'g_mtg', 'g_att', 'g_ass', 'g_scr', 'g_fol',
         'g_cp', 'g_tp', 'g_mat', 'g_qst', 'g_pkg', 'g_rdesc', 'g_sch', 'g_jour',
@@ -30,7 +13,7 @@ const Store = (() => {
     const OBJECT_KEYS = ['g_set'];
     const DATA_KEYS = [...LIST_KEYS, ...OBJECT_KEYS];
 
-    const sigCache = {}; // key -> { recordId: signature } untuk mendeteksi perubahan (updatedAt)
+    const sigCache = {};
     const changeListeners = new Set();
     let ownerResolver = null;
     let errorHandler = null;
@@ -39,7 +22,6 @@ const Store = (() => {
     const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
     const nowIso = () => new Date().toISOString();
 
-    // Penyimpanan fallback di memori bila dijalankan di lingkungan tanpa localStorage (mis. Node.js)
     const memFallback = new Map();
     const ls = {
         getItem: k => (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : (memFallback.has(k) ? memFallback.get(k) : null)),
@@ -52,12 +34,9 @@ const Store = (() => {
         }
     };
 
-    // ---------- Lapisan fisik ----------
-    // mode 'local'  : localStorage langsung.
-    // mode 'idb'    : Map di memori (sumber baca) + penulisan ke IndexedDB di latar.
     const IDB_NAME = 'sistem_admin_guru', IDB_STORE = 'kv';
     const META_PREFIX = 'g_meta_';
-    const NON_DATA = new Set(['g_ai_secret', 'g_ai_usage']); // tetap di localStorage
+    const NON_DATA = new Set(['g_ai_secret', 'g_ai_usage']);
     let mode = 'local';
     let db = null;
     const mem = new Map();
@@ -65,7 +44,7 @@ const Store = (() => {
 
     function trackStart() { pending++; }
     function trackEnd() { pending--; if (pending <= 0) { pending = 0; const w = idleWaiters; idleWaiters = []; w.forEach(f => f()); } }
-    /** Menunggu semua penulisan latar ke IndexedDB selesai (mode local: langsung). */
+
     function flush() { return pending === 0 ? Promise.resolve() : new Promise(res => idleWaiters.push(res)); }
 
     function idbPut(key, value) {
@@ -121,10 +100,6 @@ const Store = (() => {
         });
     }
 
-    /**
-     * Pilih dan siapkan penyimpanan. opts.mode: 'local' memaksa localStorage; selain itu IndexedDB bila ada.
-     * Mengembalikan { mode, imported, note }. Tidak pernah melempar: kegagalan -> kembali ke localStorage.
-     */
     async function init(opts) {
         const want = (opts && opts.mode) || 'indexeddb';
         if (want === 'local' || typeof indexedDB === 'undefined') { mode = 'local'; initInfo = { mode, imported: 0, note: want === 'local' ? '' : 'IndexedDB tidak tersedia; memakai localStorage.' }; return initInfo; }
@@ -133,7 +108,7 @@ const Store = (() => {
             const stored = await loadAll(d);
             let imported = 0, note = '';
             if (stored.size === 0) {
-                // Impor satu kali dari localStorage (pengguna lama). Hanya kunci data aplikasi.
+
                 const entries = [];
                 try {
                     for (let i = 0; i < localStorage.length; i++) {
@@ -143,11 +118,11 @@ const Store = (() => {
                 } catch (_) {}
                 if (entries.length) {
                     await putMany(d, entries);
-                    const back = await loadAll(d);                           // verifikasi baca ulang
+                    const back = await loadAll(d);
                     const okAll = entries.every(([k, v]) => back.get(k) === v);
                     if (!okAll) throw new Error('Verifikasi impor gagal');
                     entries.forEach(([k, v]) => stored.set(k, v));
-                    entries.forEach(([k]) => { try { localStorage.removeItem(k); } catch (_) {} });  // hapus lama hanya setelah terverifikasi
+                    entries.forEach(([k]) => { try { localStorage.removeItem(k); } catch (_) {} });
                     imported = entries.length;
                     note = `Data dipindahkan ke penyimpanan IndexedDB (${imported} kunci).`;
                 }
@@ -163,7 +138,6 @@ const Store = (() => {
         return initInfo;
     }
 
-    // Kunci identitas record berbeda per tabel (TP punya cpId DAN tpId, nilai harian tidak punya id).
     const ID_FIELD = { g_cp: 'cpId', g_tp: 'tpId', g_cls: 'classId' };
     function recordId(r, key) {
         if (!r || typeof r !== 'object') return null;
@@ -177,7 +151,7 @@ const Store = (() => {
     }
     function reportError(message) {
         const t = Date.now();
-        if (t - lastErrorAt < 1500) return; // cegah banjir pesan saat banyak kunci gagal sekaligus
+        if (t - lastErrorAt < 1500) return;
         lastErrorAt = t;
         if (typeof errorHandler === 'function') errorHandler(message);
         else console.error('[Store]', message);
@@ -186,7 +160,6 @@ const Store = (() => {
         return e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014);
     }
 
-    /** Baca satu kunci. Data rusak disalin ke g_corrupt_* lalu fallback dikembalikan. */
     function read(key, fallback) {
         let raw = null;
         try { raw = rawGet(key); } catch (e) { reportError('Penyimpanan browser tidak dapat dibaca.'); return clone(fallback); }
@@ -203,18 +176,13 @@ const Store = (() => {
             }
             return v;
         } catch (e) {
-            try { rawSet(`g_corrupt_${key}_${Date.now()}`, raw); } catch (_) { /* kuota penuh: abaikan */ }
+            try { rawSet(`g_corrupt_${key}_${Date.now()}`, raw); } catch (_) {  }
             reportError(`Data "${key}" rusak dan tidak bisa dibaca. Salinan mentah disimpan dengan awalan g_corrupt_.`);
             sigCache[key] = {};
             return clone(fallback);
         }
     }
 
-    /**
-     * Tulis satu kunci. Daftar record dicap createdAt/updatedAt/ownerId (kecuali opts.keepStamps).
-     * Bila !opts.silent, perubahan per record dilaporkan ke listener onChange (termasuk tombstone hapus).
-     * Mengembalikan true jika berhasil.
-     */
     function write(key, value, opts) {
         const silent = !!(opts && opts.silent);
         const keepStamps = !!(opts && opts.keepStamps);
@@ -350,7 +318,6 @@ const Store = (() => {
         try { rawSet(k, JSON.stringify(value)); return true; } catch (_) { return false; }
     }
 
-    /** Menghapus seluruh data aplikasi dan metadata sinkronisasi (dipakai saat ganti akun di perangkat yang sama). */
     async function wipe() {
         for (const k of DATA_KEYS) remove(k);
         remove(SCHEMA_KEY);
@@ -364,8 +331,6 @@ const Store = (() => {
 
     function remove(key) { try { rawRemove(key); } catch (_) {} }
 
-    // Rahasia (API key / token proxy AI). Kunci terpisah, TIDAK termasuk DATA_KEYS:
-    // tidak ikut backup, tidak ikut snapshot migrasi, tidak terhapus oleh restore.
     const SECRET_KEY = 'g_ai_secret';
     function secretGet() { try { return ls.getItem(SECRET_KEY) || ''; } catch (_) { return ''; } }
     function secretSet(v) {
@@ -374,7 +339,6 @@ const Store = (() => {
     }
     function secretClear() { try { ls.removeItem(SECRET_KEY); } catch (_) {} }
 
-    /** Perkiraan pemakaian. local: UTF-16 2 byte/karakter vs batas ±5 MB. idb: ukuran data vs kuota browser (bila diketahui). */
     function usage() {
         let chars = 0;
         try { for (const k of rawKeys()) chars += k.length + (rawGet(k) || '').length; } catch (_) {}
@@ -390,17 +354,12 @@ const Store = (() => {
         return (t > 1.4e12 && t < 4.1e12) ? new Date(t).toISOString() : null;
     }
 
-    /**
-     * Migrasi skema. Aditif: hanya menambah metadata, tidak mengubah/menghapus isi atau ID lama.
-     * Sebelum mengubah apa pun, seluruh data disalin ke BACKUP_KEY (jika muat).
-     */
     function migrate() {
         let current = 0;
         try { current = parseInt(rawGet(SCHEMA_KEY) || '0', 10) || 0; } catch (_) {}
         const result = { from: current, to: SCHEMA_VERSION, migrated: false, records: 0, backup: 'none' };
         if (current >= SCHEMA_VERSION) return result;
 
-        // 1. Snapshot
         const snap = {};
         let hasData = false;
         for (const k of DATA_KEYS) {
@@ -417,13 +376,12 @@ const Store = (() => {
             }
         }
 
-        // 2. Tambah metadata pada record lama
         const migratedAt = nowIso();
         for (const k of LIST_KEYS) {
             const raw = snap[k];
             if (raw === undefined) continue;
             let arr;
-            try { arr = JSON.parse(raw); } catch (_) { continue; } // data rusak ditangani read()
+            try { arr = JSON.parse(raw); } catch (_) { continue; }
             if (!Array.isArray(arr)) continue;
             let changed = false;
             for (const r of arr) {
@@ -444,7 +402,6 @@ const Store = (() => {
         return result;
     }
 
-    /** Cek apakah kunci sudah pernah disimpan di penyimpanan (membedakan belum pernah diatur vs sengaja dikosongkan []). */
     function has(key) {
         try { return rawGet(key) !== null; } catch (_) { return false; }
     }

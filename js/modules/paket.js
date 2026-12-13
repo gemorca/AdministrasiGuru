@@ -1,6 +1,3 @@
-// js/modules/paket.js
-// Paket asesmen (Tahap 6). Logika murni di js/domain/package.js; berkas ini menghubungkan ke layar dan cetak.
-        // Paket lama (sebelum Tahap 6) belum punya jenis, kelas, dan durasi: tetap tampil dan bisa dicetak.
         const paketKind = p => p.kind || 'Asesmen';
         function paketList() {
             const matchCls = cId => activeClassId ? (!cId || cId === activeClassId) : !cId;
@@ -105,7 +102,6 @@
                 ? '<p class="text-[10px] italic mt-4">Catatan: sebagian butir soal dibuat dengan bantuan AI dan telah ditinjau guru.</p>' : '';
         }
 
-        /** HTML naskah soal. TIDAK memuat kunci maupun pembahasan. */
         function paketNaskahHtml(id) {
             let p = allAssessmentPkgs.find(x => x.id === id); if (!p) return '';
             let { items } = Paket.resolve(p, allQuestions);
@@ -115,7 +111,6 @@
                 <div class="space-y-3 text-sm">${items.map((q, i) => `<div class="flex gap-2 break-inside-avoid"><b>${i + 1}.</b><div class="whitespace-pre-wrap">${esc(q.text)}</div></div>`).join('')}</div>` + paketAiNote(items);
         }
 
-        /** HTML kunci jawaban dan skor. Untuk guru, bukan untuk dibagikan ke siswa. */
         function paketKunciHtml(id) {
             let p = allAssessmentPkgs.find(x => x.id === id); if (!p) return '';
             let { items } = Paket.resolve(p, allQuestions);
