@@ -7,7 +7,7 @@ window.APP_CONFIG = window.APP_CONFIG || {
     ai: {
         proxyUrl: '',
         token: '',
-        model: 'gemini-3.6-flash',
-        fallbackModel: ''
+        model: 'st/deepseek-v4.1-flash-free',
+        fallbackModel: 'st/deepseek-v4.1-flash:bansos'
     }
 };
