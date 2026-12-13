@@ -38,11 +38,11 @@
                     <td class="p-3 text-xs font-medium">${esc(a.deadline)}</td>
                     <td class="p-3 text-center"><span class="px-2 py-1 rounded-lg text-xs font-bold ${bgStat}">${a.status}</span></td>
                     <td class="p-3 text-center text-xs font-bold text-emerald-600">${subCount} / ${students.length}</td>
-                    <td class="p-3 text-center">
-                        <div class="flex justify-center gap-1 flex-wrap">
-                            <button onclick="openSubmissions('${a.id}')" class="text-blue-600 font-bold text-xs bg-blue-50 px-2.5 py-1.5 rounded-lg hover:bg-blue-100 shadow-sm transition">📝 Lihat/Nilai</button>
-                            <button onclick="openModalAssignment('${a.id}')" class="text-slate-700 font-bold text-xs bg-slate-100 px-2.5 py-1.5 rounded-lg hover:bg-slate-200 shadow-sm transition">Edit</button>
-                            <button onclick="deleteAssignment('${a.id}')" class="text-red-600 font-bold text-xs bg-red-50 px-2.5 py-1.5 rounded-lg hover:bg-red-100 shadow-sm transition">Hapus</button>
+                    <td class="px-4 py-3 text-center">
+                        <div class="inline-flex justify-center gap-1.5 flex-wrap">
+                            <button onclick="openSubmissions('${a.id}')" class="btn btn-primary btn-sm">Lihat / Nilai</button>
+                            <button onclick="openModalAssignment('${a.id}')" class="btn btn-secondary btn-sm">Edit</button>
+                            <button onclick="deleteAssignment('${a.id}')" class="btn btn-danger-outline btn-sm">Hapus</button>
                         </div>
                     </td>
                 </tr>

@@ -12,9 +12,11 @@
                     <td class="p-3"><span class="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-bold rounded">${esc(q.type)}</span></td>
                     <td class="p-3 font-semibold">${esc(q.cog)}</td>
                     <td class="p-3">${esc(q.diff)}</td>
-                    <td class="p-3 text-center no-print whitespace-nowrap">
-                        <button onclick="openModalQuestion('${q.id}')" class="text-blue-600 font-bold text-xs bg-blue-50 px-2.5 py-1 rounded-lg mr-1">Edit</button>
-                        <button onclick="deleteQuestion('${q.id}')" class="text-red-600 font-bold text-xs bg-red-50 px-2.5 py-1 rounded-lg">Hapus</button>
+                    <td class="px-4 py-3 text-center no-print whitespace-nowrap">
+                        <div class="inline-flex gap-1.5">
+                            <button onclick="openModalQuestion('${q.id}')" class="btn btn-secondary btn-sm">Edit</button>
+                            <button onclick="deleteQuestion('${q.id}')" class="btn btn-danger-outline btn-sm">Hapus</button>
+                        </div>
                     </td>
                 </tr>
             `).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Belum ada butir soal dalam Bank Soal.</td></tr>`;

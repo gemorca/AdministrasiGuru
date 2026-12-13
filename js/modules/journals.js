@@ -14,9 +14,11 @@
                     <td class="p-3 text-xs">${esc(j.model)}</td>
                     <td class="p-3 text-center"><span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded">100% Hadir</span></td>
                     <td class="p-3 text-center"><span class="px-2 py-1 bg-blue-50 text-blue-700 text-xs font-bold rounded">${esc(j.status)}</span></td>
-                    <td class="p-3 text-center whitespace-nowrap">
-                        <button onclick="openModalJournal('${j.id}')" class="text-blue-600 font-bold text-xs bg-blue-50 px-2.5 py-1 rounded-lg mr-1">Edit</button>
-                        <button onclick="deleteJournal('${j.id}')" class="text-red-600 font-bold text-xs bg-red-50 px-2.5 py-1 rounded-lg">Hapus</button>
+                    <td class="px-4 py-3 text-center whitespace-nowrap">
+                        <div class="inline-flex gap-1.5">
+                            <button onclick="openModalJournal('${j.id}')" class="btn btn-secondary btn-sm">Edit</button>
+                            <button onclick="deleteJournal('${j.id}')" class="btn btn-danger-outline btn-sm">Hapus</button>
+                        </div>
                     </td>
                 </tr>
             `).join('') : `<tr><td colspan="8" class="text-center py-8 text-slate-400 italic">Belum ada jurnal & refleksi mengajar tercatat.</td></tr>`;

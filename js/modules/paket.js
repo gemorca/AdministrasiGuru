@@ -20,11 +20,13 @@
                     <td class="p-3 text-xs">${esc(paketKind(p))}</td>
                     <td class="p-3 text-xs text-center">${k.rows.length}</td>
                     <td class="p-3 text-xs text-center">${p.duration ? esc(p.duration) + ' menit' : '-'}</td>
-                    <td class="p-3 text-center whitespace-nowrap">
-                        <button onclick="printPaket('${p.id}', 'naskah')" class="bg-slate-800 text-white px-2.5 py-1 rounded text-xs font-bold">🖨️ Naskah</button>
-                        <button onclick="printPaket('${p.id}', 'kunci')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-bold">🖨️ Kunci</button>
-                        <button onclick="openModalPaket('${p.id}')" class="bg-blue-50 text-blue-700 border border-blue-100 px-2.5 py-1 rounded text-xs font-bold">Ubah</button>
-                        <button onclick="deletePaket('${p.id}')" class="bg-red-50 text-red-600 border border-red-100 px-2.5 py-1 rounded text-xs font-bold">Hapus</button>
+                    <td class="px-4 py-3 text-center whitespace-nowrap">
+                        <div class="inline-flex gap-1.5">
+                            <button onclick="printPaket('${p.id}', 'naskah')" class="btn btn-dark btn-sm">Naskah</button>
+                            <button onclick="printPaket('${p.id}', 'kunci')" class="btn btn-success btn-sm">Kunci</button>
+                            <button onclick="openModalPaket('${p.id}')" class="btn btn-secondary btn-sm">Ubah</button>
+                            <button onclick="deletePaket('${p.id}')" class="btn btn-danger-outline btn-sm">Hapus</button>
+                        </div>
                     </td></tr>`;
             }).join('') : `<tr><td colspan="5" class="p-5 text-center text-slate-400 italic text-sm">Belum ada paket asesmen. Klik + Buat Paket.</td></tr>`;
         }

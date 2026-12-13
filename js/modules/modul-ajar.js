@@ -29,10 +29,12 @@
                     <td class="px-4 py-2 text-xs">${esc(tp ? tp.code : '-')}</td>
                     <td class="px-4 py-2 text-xs">${esc(m.model)}</td>
                     <td class="px-4 py-2 text-xs">${esc(String(m.savedAt || '').slice(0, 10))}</td>
-                    <td class="px-4 py-2 text-center whitespace-nowrap">
-                        <button onclick="openSavedModul('${m.id}')" class="bg-blue-600 text-white px-3 py-1 rounded text-xs font-bold">Buka</button>
-                        <button onclick="openModalModulManual('${m.id}')" class="bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1 rounded text-xs font-bold">Edit</button>
-                        <button onclick="deleteSavedModul('${m.id}')" class="bg-red-50 text-red-600 border border-red-100 px-3 py-1 rounded text-xs font-bold">Hapus</button>
+                    <td class="px-4 py-2.5 text-center whitespace-nowrap">
+                        <div class="inline-flex gap-1.5">
+                            <button onclick="openSavedModul('${m.id}')" class="btn btn-primary btn-sm">Buka</button>
+                            <button onclick="openModalModulManual('${m.id}')" class="btn btn-secondary btn-sm">Edit</button>
+                            <button onclick="deleteSavedModul('${m.id}')" class="btn btn-danger-outline btn-sm">Hapus</button>
+                        </div>
                     </td></tr>`;
             }).join('') : '<tr><td colspan="5" class="px-4 py-4 text-center text-slate-400 italic text-sm">Belum ada modul tersimpan.</td></tr>';
         }

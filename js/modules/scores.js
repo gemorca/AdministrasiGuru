@@ -119,10 +119,12 @@
                     <td class="px-4 py-2 text-xs text-slate-500">${esc(a.topic || '-')}</td>
                     <td class="px-4 py-2 text-xs">${esc(a.date)}</td>
                     <td class="px-4 py-2 text-center text-xs font-bold ${warn}">${filled}/${students.length}</td>
-                    <td class="px-4 py-2 text-center whitespace-nowrap">
-                        <button onclick="openScoreEntry('${a.id}')" class="bg-blue-600 text-white px-3 py-1 rounded text-xs font-bold">Input Nilai</button>
-                        <button onclick="openAssessModal('${a.type}', '${a.id}')" class="bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded text-xs font-bold">Edit</button>
-                        <button onclick="deleteAssessment('${a.id}')" class="bg-red-50 text-red-600 border border-red-100 px-2.5 py-1 rounded text-xs font-bold">Hapus</button>
+                    <td class="px-4 py-2.5 text-center whitespace-nowrap">
+                        <div class="inline-flex gap-1.5">
+                            <button onclick="openScoreEntry('${a.id}')" class="btn btn-primary btn-sm">Input Nilai</button>
+                            <button onclick="openAssessModal('${a.type}', '${a.id}')" class="btn btn-secondary btn-sm">Edit</button>
+                            <button onclick="deleteAssessment('${a.id}')" class="btn btn-danger-outline btn-sm">Hapus</button>
+                        </div>
                     </td>
                 </tr>`;
             }).join('') : `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400 italic text-sm">Belum ada asesmen. Gunakan tombol + Formatif, + Sumatif, Input UTS, atau Input UAS.</td></tr>`;
@@ -170,13 +172,30 @@
             let body = document.getElementById('scoreEntryBody');
             body.innerHTML = students.length ? students.map((s, i) => {
                 let v = scoreOf(s.id, asmId);
-                return `<tr class="border-b border-slate-100">
-                    <td class="p-2 text-xs text-slate-500">${i + 1}</td>
-                    <td class="p-2 text-sm font-semibold">${esc(s.name)}</td>
-                    <td class="p-2"><input type="text" inputmode="decimal" data-st="${s.id}" value="${v === null ? '' : v}" class="score-entry-input w-24 border border-slate-300 rounded p-1 text-center"></td>
+                return `<tr class="border-b border-slate-100 hover:bg-slate-50">
+                    <td class="px-3 py-2 text-xs text-slate-500 w-10">${i + 1}</td>
+                    <td class="px-3 py-2 text-sm font-semibold text-slate-800">${esc(s.name)}</td>
+                    <td class="px-3 py-2 text-right w-32"><input type="text" inputmode="decimal" placeholder="0–100" data-st="${s.id}" data-row="${i}" value="${v === null ? '' : v}" onkeydown="handleScoreInputNav(event, ${i})" class="score-entry-input w-24 px-2.5 py-1.5 text-center font-semibold tabular-nums"></td>
                 </tr>`;
-            }).join('') : '<tr><td class="p-4 text-center text-slate-400 italic" colspan="3">Belum ada siswa di kelas ini.</td></tr>';
+            }).join('') : '<tr><td class="p-6 text-center text-slate-400 italic" colspan="3">Belum ada siswa di kelas ini.</td></tr>';
             document.getElementById('modalScoreEntry').classList.remove('hidden');
+            const firstInp = body.querySelector('.score-entry-input');
+            if (firstInp) setTimeout(() => { try { firstInp.focus(); firstInp.select(); } catch (_) {} }, 40);
+        }
+
+        function handleScoreInputNav(e, idx) {
+            if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                const all = document.querySelectorAll('#scoreEntryBody .score-entry-input');
+                const next = all[idx + 1];
+                if (next) { next.focus(); next.select(); }
+                else if (e.key === 'Enter') saveScoreEntry();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                const all = document.querySelectorAll('#scoreEntryBody .score-entry-input');
+                const prev = all[idx - 1];
+                if (prev) { prev.focus(); prev.select(); }
+            }
         }
 
         function saveScoreEntry() {

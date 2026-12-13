@@ -240,7 +240,7 @@
                     <div class="nav-group space-y-0.5 pt-1 first:pt-0">
                         <div class="nav-group-title px-3 pb-1 uppercase select-none">${esc(g.label)}</div>
                         ${g.items.map(m => `
-                            <button onclick="switchView('${m.id}')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs" data-target="view-${m.id}" data-label="${esc(m.text.toLowerCase())}">
+                            <button onclick="switchView('${m.id}')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs" data-target="view-${m.id}" data-label="${esc(m.text.toLowerCase())}" data-title="${esc(m.text)}" title="${esc(m.text)}">
                                 ${m.svg}
                                 <span class="truncate">${esc(m.text)}</span>
                             </button>
@@ -302,7 +302,7 @@
         function switchView(viewId) {
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active', 'active-print'));
             document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('bg-blue-600', 'text-white', 'shadow-md');
+                btn.classList.remove('bg-blue-600', 'nav-active', 'text-white', 'shadow-md');
                 btn.classList.add('text-slate-300');
             });
             const target = document.getElementById(`view-${viewId}`);
@@ -312,8 +312,13 @@
             const btn = document.querySelector(`.nav-btn[data-target="view-${viewId}"]`);
             if (btn) {
                 btn.classList.remove('text-slate-300');
-                btn.classList.add('bg-blue-600', 'text-white', 'shadow-md');
+                btn.classList.add('bg-blue-600', 'nav-active', 'text-white');
+                const bc = document.getElementById('headerBreadcrumb');
+                if (bc) bc.innerText = btn.dataset.title || viewId;
             }
+            document.querySelectorAll('#mobileBottomNav .mobile-nav-item').forEach(mBtn => {
+                mBtn.classList.toggle('active', mBtn.dataset.mnav === viewId);
+            });
 
             if (viewId === 'dashboard') renderDashboard();
             if (viewId === 'students') renderStudents();

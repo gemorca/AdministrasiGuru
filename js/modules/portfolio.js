@@ -17,8 +17,8 @@
                     <td class="p-3 font-bold text-slate-800">${esc(s.name)}</td>
                     <td class="p-3 text-center font-bold text-blue-600">${stSubs.length} Bukti</td>
                     <td class="p-3 text-center text-xs text-slate-600">${lastAsg ? esc(lastAsg.title) : '-'}</td>
-                    <td class="p-3 text-center whitespace-nowrap">
-                        <button onclick="openPortfolioModal('${s.id}')" class="text-blue-600 font-bold text-[10px] bg-blue-50 border border-blue-100 px-3 py-1.5 rounded-lg shadow-sm hover:bg-blue-100 transition">Kelola Karya</button>
+                    <td class="px-4 py-3 text-center whitespace-nowrap no-print">
+                        <button onclick="openPortfolioModal('${s.id}')" class="btn btn-secondary btn-sm">Kelola Karya</button>
                     </td>
                 </tr>`;
             }).join('') : `<tr><td colspan="5" class="text-center py-8 text-slate-400 italic">Belum ada data siswa.</td></tr>`;

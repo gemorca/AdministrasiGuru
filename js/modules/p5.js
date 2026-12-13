@@ -39,10 +39,12 @@
                     </td>
                     <td class="p-3 text-xs font-bold text-emerald-700"><span class="bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-100">${esc(p.dimension)}</span></td>
                     <td class="p-3 text-xs text-slate-600 line-clamp-2">${esc(p.description || '-')}</td>
-                    <td class="p-3 text-center flex gap-1 justify-center flex-wrap">
-                        <button data-ai onclick="generateModulP5AI('${p.id}')" id="btnGenP5Modul_${p.id}" class="text-white font-bold text-[10px] bg-indigo-600 border border-indigo-700 px-2.5 py-1.5 rounded-lg hover:bg-indigo-700 transition shadow-sm">Modul AI</button>
-                        <button onclick="openModalP5Manual('${p.id}')" class="text-blue-700 font-bold text-[10px] bg-blue-50 border border-blue-100 px-2.5 py-1.5 rounded-lg hover:bg-blue-100 transition shadow-sm">Edit</button>
-                        <button onclick="deleteP5('${p.id}')" class="text-red-600 font-bold text-[10px] bg-red-50 border border-red-100 px-2.5 py-1.5 rounded-lg hover:bg-red-100 transition shadow-sm">Hapus</button>
+                    <td class="px-4 py-3 text-center">
+                        <div class="inline-flex gap-1.5 justify-center flex-wrap">
+                            <button data-ai onclick="generateModulP5AI('${p.id}')" id="btnGenP5Modul_${p.id}" class="btn btn-ai btn-sm">Modul AI</button>
+                            <button onclick="openModalP5Manual('${p.id}')" class="btn btn-secondary btn-sm">Edit</button>
+                            <button onclick="deleteP5('${p.id}')" class="btn btn-danger-outline btn-sm">Hapus</button>
+                        </div>
                     </td>
                 </tr>
             `).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Belum ada Proyek Profil Lulusan. Klik '+ Tambah Proyek' atau 'Generate Proyek AI'.</td></tr>`;

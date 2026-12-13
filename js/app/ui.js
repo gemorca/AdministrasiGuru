@@ -281,7 +281,7 @@
             closeConfirm();
         }
 
-        // ---------- Sidebar responsif (drawer di mobile) ----------
+        // ---------- Sidebar responsif (drawer di mobile & collapsible di desktop) ----------
         function isMobileLayout() { return window.matchMedia('(max-width: 767px)').matches; }
         function openSidebar() {
             const s = document.getElementById('sidebar'), o = document.getElementById('sidebarOverlay');
@@ -302,8 +302,40 @@
             const s = document.getElementById('sidebar');
             if (s && s.classList.contains('open')) closeSidebar(); else openSidebar();
         }
+        function toggleDesktopSidebar() {
+            const collapsed = document.body.classList.toggle('sidebar-collapsed');
+            try { localStorage.setItem('ag_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
+        }
+        (function restoreSidebarPref() {
+            try {
+                if (localStorage.getItem('ag_sidebar_collapsed') === '1') {
+                    document.body.classList.add('sidebar-collapsed');
+                }
+            } catch (_) {}
+        })();
+
+        // ---------- Toast Ringkas Non-Blocking ----------
+        function showToast(text, variant = 'success') {
+            const box = document.getElementById('toastContainer');
+            if (!box) return;
+            const el = document.createElement('div');
+            el.className = 'toast-item';
+            const dotColor = variant === 'error' ? '#f87171' : variant === 'warning' ? '#fbbf24' : '#34d399';
+            el.innerHTML = `<span style="width:8px;height:8px;border-radius:999px;background:${dotColor};margin-top:5px;flex-shrink:0"></span><div class="flex-1 leading-snug">${esc(text)}</div>`;
+            box.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.2s ease';
+                setTimeout(() => el.remove(), 220);
+            }, 2800);
+        }
+
+        // ---------- Tutup Modal Klik Backdrop & Escape + Pintasan '/' ----------
         document.addEventListener('click', e => {
             if (e.target.closest && e.target.closest('#navMenu button, #navMenu a')) closeSidebar();
+            if (e.target && e.target.id && e.target.id.startsWith('modal') && e.target.classList.contains('fixed') && e.target.id !== 'modalConfirm') {
+                e.target.classList.add('hidden');
+            }
         });
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
@@ -311,7 +343,24 @@
                 const cm = document.getElementById('customModal');
                 if (cm && !cm.classList.contains('hidden')) { closeModal(); return; }
                 const mc = document.getElementById('modalConfirm');
-                if (mc && !mc.classList.contains('hidden')) { closeConfirm(); }
+                if (mc && !mc.classList.contains('hidden')) { closeConfirm(); return; }
+                const openModals = Array.from(document.querySelectorAll('[id^="modal"].fixed:not(.hidden)'));
+                if (openModals.length) {
+                    const topModal = openModals[openModals.length - 1];
+                    if (topModal.id === 'modalProfile' && typeof Auth !== 'undefined') Auth.closeProfileModal();
+                    else topModal.classList.add('hidden');
+                }
+                return;
+            }
+            if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || (document.activeElement && document.activeElement.isContentEditable)) return;
+                const navInp = document.getElementById('navFilterInput');
+                if (navInp && !isMobileLayout() && !document.body.classList.contains('sidebar-collapsed')) {
+                    e.preventDefault();
+                    navInp.focus();
+                    navInp.select();
+                }
             }
         });
         window.addEventListener('resize', () => { if (!isMobileLayout()) closeSidebar(); });

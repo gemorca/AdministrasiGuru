@@ -32,8 +32,8 @@
                         <td class="px-3 py-3 text-center">${kktp}</td>
                         <td class="px-4 py-3"><span class="px-2 py-0.5 rounded text-xs font-bold ${catCls}">${cat}</span></td>
                         <td class="px-4 py-3 text-xs text-slate-600">${esc(rec)}</td>
-                        <td class="px-4 py-3 text-center">
-                            <button onclick="openFollowUp('${s.id}')" class="bg-blue-600 text-white px-3 py-1 rounded text-xs font-bold">Tindak Lanjut</button>
+                        <td class="px-4 py-3 text-center no-print">
+                            <button onclick="openFollowUp('${s.id}')" class="btn btn-primary btn-sm">Tindak Lanjut</button>
                             <div class="text-[10px] text-slate-500 mt-1">${hist}</div>
                         </td>
                     </tr>

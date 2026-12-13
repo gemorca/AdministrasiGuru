@@ -46,10 +46,12 @@
                     <td class="p-3 text-center">${dt.qCount} Butir</td>
                     <td class="p-3 text-center font-bold text-blue-700">${avg}</td>
                     <td class="p-3 text-center"><span class="px-2 py-1 rounded-lg text-[10px] font-bold ${passPct >= 50 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${passPct}% Tuntas</span></td>
-                    <td class="p-3 text-center flex justify-center gap-1 flex-wrap">
-                        <button onclick="openDailyTestDetail('${dt.id}')" class="text-white font-bold text-[10px] bg-blue-600 px-3 py-1.5 rounded-lg shadow-sm hover:bg-blue-700 transition">Input / Lihat Analisis</button>
-                        <button onclick="openModalDailyTest('${dt.id}')" class="text-slate-700 font-bold text-[10px] bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-lg hover:bg-slate-200 transition">Edit</button>
-                        <button onclick="deleteDailyTest('${dt.id}')" class="text-red-600 font-bold text-[10px] bg-red-50 border border-red-100 px-2.5 py-1.5 rounded-lg hover:bg-red-100 transition">Hapus</button>
+                    <td class="px-4 py-3 text-center">
+                        <div class="inline-flex justify-center gap-1.5 flex-wrap">
+                            <button onclick="openDailyTestDetail('${dt.id}')" class="btn btn-primary btn-sm">Input / Analisis</button>
+                            <button onclick="openModalDailyTest('${dt.id}')" class="btn btn-secondary btn-sm">Edit</button>
+                            <button onclick="deleteDailyTest('${dt.id}')" class="btn btn-danger-outline btn-sm">Hapus</button>
+                        </div>
                     </td>
                 </tr>`;
             }).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Belum ada Analisis Ulangan Harian. Klik 'Buat Analisis Baru'.</td></tr>`;
@@ -212,9 +214,9 @@
                         <p class="text-xs text-slate-500">Tanggal: ${dt.date} | Jumlah Soal: ${dt.qCount}</p>
                     </div>
                     <div class="flex gap-2 flex-wrap">
-                        <button onclick="renderDailyTestList()" class="bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-200 transition">Kembali</button>
-                        <button onclick="clearDailyTestAnswers('${dt.id}')" class="bg-red-50 text-red-600 border border-red-200 px-3 py-2 rounded-xl text-xs font-bold hover:bg-red-100 transition">Kosongkan Jawaban</button>
-                        <button onclick="printReport('view-daily-analysis', 'ANALISIS BUTIR SOAL ULANGAN HARIAN')" class="bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow hover:bg-slate-700 transition">🖨️ Cetak Analisis</button>
+                        <button onclick="renderDailyTestList()" class="btn btn-secondary btn-sm">Kembali</button>
+                        <button onclick="clearDailyTestAnswers('${dt.id}')" class="btn btn-danger-outline btn-sm">Kosongkan Jawaban</button>
+                        <button onclick="printReport('view-daily-analysis', 'ANALISIS BUTIR SOAL ULANGAN HARIAN')" class="btn btn-dark btn-sm">Cetak Analisis</button>
                     </div>
                 </div>
                 
@@ -242,7 +244,7 @@
                                 <td class="border border-slate-300 p-2 text-right font-bold text-amber-800">${mkLabel}</td>
                                 ${dt.masterKey.map((mk, i) => `
                                     <td class="border border-slate-300 p-1 align-middle">
-                                        <input type="text" maxlength="${isNumeric ? '4' : '1'}" value="${mk}" class="w-6 h-6 text-center font-bold text-amber-900 bg-white border border-amber-300 rounded uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 print:hidden" onchange="updateMasterKey('${dt.id}', ${i}, this.value)">
+                                        <input type="text" maxlength="${isNumeric ? '4' : '1'}" value="${mk}" class="dt-cell-input text-amber-900 bg-white border border-amber-300 uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 print:hidden" onchange="updateMasterKey('${dt.id}', ${i}, this.value)">
                                         <span class="hidden print:inline font-bold">${esc(mk || '-')}</span>
                                     </td>
                                 `).join('')}
@@ -283,7 +285,7 @@
                                         let displayVal = val;
                                         return `
                                         <td class="border border-slate-300 p-1 align-middle">
-                                            <input type="text" maxlength="${isNumeric ? '4' : '1'}" value="${esc(displayVal)}" class="w-6 h-6 text-center font-bold ${textColor} bg-white border border-slate-200 rounded uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 print:hidden" data-testid="${dt.id}" data-st="${st.id}" data-q="${qIdx}" onchange="updateDTAnswer(this)">
+                                            <input type="text" maxlength="${isNumeric ? '4' : '1'}" value="${esc(displayVal)}" class="dt-cell-input ${textColor} bg-white border border-slate-200 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 print:hidden" data-testid="${dt.id}" data-st="${st.id}" data-q="${qIdx}" onchange="updateDTAnswer(this)">
                                             <span class="hidden print:inline font-mono ${textColor}">${esc(displayVal || '-')}</span>
                                         </td>`;
                                     }).join('')}
@@ -424,7 +426,7 @@
                     textColor = 'text-blue-700';
                 }
             }
-            el.className = `w-6 h-6 text-center font-bold ${textColor} bg-white border border-slate-200 rounded uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 print:hidden`;
+            el.className = `dt-cell-input ${textColor} bg-white border border-slate-200 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 print:hidden`;
             
             el.nextElementSibling.innerText = val || '-';
             el.nextElementSibling.className = `hidden print:inline font-mono ${textColor}`;

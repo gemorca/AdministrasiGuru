@@ -18,10 +18,12 @@
                     <td class="p-3 font-bold text-slate-800">${esc(d.docNumber)}</td>
                     <td class="p-3 text-xs"><span class="bg-blue-50 border border-blue-100 text-blue-700 px-2.5 py-1 rounded-lg font-bold">${esc(d.type)}</span></td>
                     <td class="p-3 text-xs font-semibold text-slate-600">${esc(stName)}</td>
-                    <td class="p-3 text-center flex gap-1 justify-center flex-wrap">
-                        <button onclick="printFormalLetter('${d.id}')" class="text-white bg-slate-800 font-bold text-[10px] px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-slate-700 transition">🖨️ Cetak</button>
-                        <button onclick="openModalDocument('${d.id}')" class="text-blue-700 font-bold text-[10px] bg-blue-50 border border-blue-100 px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-blue-100 transition">Edit</button>
-                        <button onclick="deleteDocument('${d.id}')" class="text-red-600 font-bold text-[10px] bg-red-50 border border-red-100 px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-red-100 transition">Hapus</button>
+                    <td class="px-4 py-3 text-center">
+                        <div class="inline-flex gap-1.5 justify-center flex-wrap">
+                            <button onclick="printFormalLetter('${d.id}')" class="btn btn-dark btn-sm">Cetak</button>
+                            <button onclick="openModalDocument('${d.id}')" class="btn btn-secondary btn-sm">Edit</button>
+                            <button onclick="deleteDocument('${d.id}')" class="btn btn-danger-outline btn-sm">Hapus</button>
+                        </div>
                     </td>
                 </tr>`;
             }).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400 italic">Belum ada dokumen surat resmi yang dibuat.</td></tr>`;

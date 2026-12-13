@@ -20,18 +20,18 @@
                 <tr class="hover:bg-slate-50 transition">
                     <td class="px-4 py-2.5 text-slate-500 font-medium">${idx + 1}</td>
                     <td class="px-4 py-2.5 font-semibold text-slate-700">${esc(s.nis)}</td>
-                    <td class="px-4 py-2.5 font-bold text-slate-900">${esc(s.name)}</td>
+                    <td class="px-4 py-2.5 font-semibold text-slate-900">${esc(s.name)}</td>
                     <td class="px-4 py-2.5 text-center">
-                        <div class="flex gap-2 justify-center text-xs font-bold">
-                            <label class="px-2 py-1 bg-emerald-50 text-emerald-700 rounded cursor-pointer border"><input type="radio" name="att_${s.id}" value="H" class="att-rad mr-1" ${stVal === 'H' ? 'checked' : ''}> H</label>
-                            <label class="px-2 py-1 bg-amber-50 text-amber-700 rounded cursor-pointer border"><input type="radio" name="att_${s.id}" value="S" class="att-rad mr-1" ${stVal === 'S' ? 'checked' : ''}> S</label>
-                            <label class="px-2 py-1 bg-blue-50 text-blue-700 rounded cursor-pointer border"><input type="radio" name="att_${s.id}" value="I" class="att-rad mr-1" ${stVal === 'I' ? 'checked' : ''}> I</label>
-                            <label class="px-2 py-1 bg-red-50 text-red-700 rounded cursor-pointer border"><input type="radio" name="att_${s.id}" value="A" class="att-rad mr-1" ${stVal === 'A' ? 'checked' : ''}> A</label>
+                        <div class="att-pill-group">
+                            <label class="att-pill" data-st="H" title="Hadir"><input type="radio" name="att_${s.id}" value="H" class="att-rad" ${stVal === 'H' ? 'checked' : ''}>H</label>
+                            <label class="att-pill" data-st="S" title="Sakit"><input type="radio" name="att_${s.id}" value="S" class="att-rad" ${stVal === 'S' ? 'checked' : ''}>S</label>
+                            <label class="att-pill" data-st="I" title="Izin"><input type="radio" name="att_${s.id}" value="I" class="att-rad" ${stVal === 'I' ? 'checked' : ''}>I</label>
+                            <label class="att-pill" data-st="A" title="Alfa"><input type="radio" name="att_${s.id}" value="A" class="att-rad" ${stVal === 'A' ? 'checked' : ''}>A</label>
                         </div>
                     </td>
-                    <td class="px-4 py-2.5"><input type="text" id="att_n_${s.id}" value="${esc(noteVal)}" placeholder="Keterangan..." class="border border-slate-200 px-3 py-1 text-xs w-full rounded-lg"></td>
+                    <td class="px-4 py-2.5"><input type="text" id="att_n_${s.id}" value="${esc(noteVal)}" placeholder="Catatan opsional..." class="px-3 py-1.5 text-xs w-full"></td>
                 </tr>
-            `;}).join('') : `<tr><td colspan="5" class="text-center py-8 text-slate-400 italic">Belum ada data peserta didik di kelas ini.</td></tr>`;
+            `;}).join('') : `<tr><td colspan="5"><div class="empty-state"><div class="empty-state-title">Belum Ada Peserta Didik</div><div class="empty-state-desc">Tambahkan siswa pada menu Data Peserta Didik sebelum mengisi presensi.</div></div></td></tr>`;
         }
 
         function setAllPresent() { document.querySelectorAll('.att-rad[value="H"]').forEach(r => r.checked = true); }
@@ -127,8 +127,10 @@
                     <td class="px-4 py-3 text-xs">${esc(m.model || '-')}</td>
                     <td class="px-4 py-3 text-center text-xs font-semibold">${summary}</td>
                     <td class="px-4 py-3 text-center no-print whitespace-nowrap">
-                        <button onclick="editMeeting('${m.id}')" class="text-blue-600 font-bold text-xs bg-blue-50 px-2 py-1 rounded mr-1">Edit</button>
-                        <button onclick="deleteMeeting('${m.id}')" class="text-red-600 font-bold text-xs bg-red-50 px-2 py-1 rounded">Hapus</button>
+                        <div class="inline-flex gap-1.5">
+                            <button onclick="editMeeting('${m.id}')" class="btn btn-secondary btn-sm">Edit</button>
+                            <button onclick="deleteMeeting('${m.id}')" class="btn btn-danger-outline btn-sm">Hapus</button>
+                        </div>
                     </td>
                 </tr>
             `;}).join('') : `<tr><td colspan="7" class="text-center py-8 text-slate-400 italic">Belum ada riwayat pertemuan & jurnal.</td></tr>`;

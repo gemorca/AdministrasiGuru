@@ -4,14 +4,12 @@
         function switchCommTab(tabId) {
             document.querySelectorAll('.comm-content').forEach(el => el.classList.add('hidden'));
             document.querySelectorAll('.comm-tab-btn').forEach(btn => {
-                btn.classList.remove('bg-white', 'text-blue-700', 'shadow-sm');
-                btn.classList.add('text-slate-600');
+                btn.classList.remove('active', 'bg-white', 'text-blue-700', 'shadow-sm');
             });
             document.getElementById(`comm-${tabId}`).classList.remove('hidden');
             let btn = document.getElementById(`btnTab${tabId.charAt(0).toUpperCase() + tabId.slice(1)}`);
             if (btn) {
-                btn.classList.remove('text-slate-600');
-                btn.classList.add('bg-white', 'text-blue-700', 'shadow-sm');
+                btn.classList.add('active');
             }
         }
 
