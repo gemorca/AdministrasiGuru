@@ -302,7 +302,7 @@ const AIService = (() => {
         const ctl = new AbortController();
         const onAbort = () => ctl.abort('user');
         if (o.signal) { if (o.signal.aborted) throw err('ABORTED'); o.signal.addEventListener('abort', onAbort, { once: true }); }
-        const timer = setTimeout(() => ctl.abort('timeout'), o.timeoutMs || 60000);
+        const timer = setTimeout(() => ctl.abort('timeout'), o.timeoutMs || 150000);
         try {
             return await rawSend(body, cfg, secret, ctl.signal);
         } catch (e) {
@@ -404,8 +404,8 @@ const AIService = (() => {
                 json = await sendWithRetry(body, useCfg, secret, o);
             } catch (e) {
                 if (e.code === 'BAD_REQUEST' && e.schemaStyle && si + 1 < styles.length) { si++; continue; }
-                // Layanan padat atau kuota habis: pindah sekali ke model cadangan bila diatur.
-                if ((e.code === 'SERVER' || e.code === 'QUOTA') && !usedFallback && cfg.fallbackModel && cfg.fallbackModel !== (cfg.model || DEFAULT_MODEL)) {
+                // Layanan padat, kuota habis, atau timeout: pindah sekali ke model cadangan bila diatur.
+                if ((e.code === 'SERVER' || e.code === 'QUOTA' || e.code === 'TIMEOUT') && !usedFallback && cfg.fallbackModel && cfg.fallbackModel !== (cfg.model || DEFAULT_MODEL)) {
                     usedFallback = true; useCfg = { ...cfg, model: cfg.fallbackModel }; si = 0; continue;
                 }
                 throw e;
@@ -651,7 +651,7 @@ const AIService = (() => {
         if (onStage) onStage('gemini');
         const schema = { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'] };
         try {
-            const r = await generate({ task: 'ping', prompt: 'Kembalikan JSON {"ok": true}.', schema, temperature: 0, maxTokens: 2048, signal, timeoutMs: deps.pingMs });
+            const r = await generate({ task: 'ping', prompt: 'Balas HANYA JSON {"ok": true} tanpa penjelasan.', schema, temperature: 0, maxTokens: 2048, signal, timeoutMs: deps.pingMs });
             return { ok: r.data.ok === true, model: r.model, fallback: r.fallback, style: r.style, ms: r.ms, tokens: r.tokens, proxyMs };
         } catch (e) {
             if (e.code === 'TIMEOUT') {
