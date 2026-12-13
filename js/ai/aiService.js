@@ -6,8 +6,6 @@ const AIService = (() => {
     const GEMINI_LIST = 'https://generativelanguage.googleapis.com/v1beta/models';
     const OPENROUTER_CHAT = 'https://openrouter.ai/api/v1/chat/completions';
     const OPENROUTER_MODELS = 'https://openrouter.ai/api/v1/models';
-    const GROQ_CHAT = 'https://api.groq.com/openai/v1/chat/completions';
-    const GROQ_MODELS = 'https://api.groq.com/openai/v1/models';
     const STD_CHAT = 'https://std.ai.id/v1/chat/completions';
     const STD_MODELS = 'https://std.ai.id/v1/models';
     const DEFAULT_MODEL = 'gemini-3.6-flash';
@@ -16,12 +14,11 @@ const AIService = (() => {
     function providerOf(model) {
         const m = String(model || '');
         if (m.startsWith('openrouter/')) return 'openrouter';
-        if (m.startsWith('groq/')) return 'groq';
         if (m.startsWith('st/')) return 'std';
         return 'gemini';
     }
     function stripProvider(model) {
-        return String(model || '').replace(/^(openrouter|groq)\//, '');
+        return String(model || '').replace(/^openrouter\//, '');
     }
 
     class AIError extends Error {
@@ -256,9 +253,6 @@ const AIService = (() => {
             if (prov === 'openrouter') {
                 url = OPENROUTER_CHAT;
                 headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + secret, 'X-Title': 'Administrasi Guru' };
-            } else if (prov === 'groq') {
-                url = GROQ_CHAT;
-                headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + secret };
             } else if (prov === 'std') {
                 url = STD_CHAT;
                 headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + secret };
@@ -483,10 +477,6 @@ const AIService = (() => {
                 if (!id.endsWith(':free')) continue;
                 const fullId = 'openrouter/' + id;
                 if (!uniq.has(fullId)) uniq.set(fullId, { id: fullId, label: (m.name || id) + ' (OpenRouter Gratis)' });
-            } else if (provider === 'groq') {
-                if (/whisper|tts|guard|embed|safeguard/i.test(id)) continue;
-                const fullId = 'groq/' + id;
-                if (!uniq.has(fullId)) uniq.set(fullId, { id: fullId, label: id + ' (Groq)' });
             } else if (provider === 'std') {
                 const fullId = id.startsWith('st/') ? id : ('st/' + id);
                 if (!uniq.has(fullId)) uniq.set(fullId, { id: fullId, label: (m.name || id) + ' (STD.AI)' });
@@ -500,7 +490,7 @@ const AIService = (() => {
         if (!st.configured) throw err('NOT_CONFIGURED');
         if (!deps.online()) throw err('OFFLINE');
         const cfg = deps.config(), secret = deps.secret();
-        const prov = (provider === 'openrouter' || provider === 'groq' || provider === 'std') ? provider : 'gemini';
+        const prov = (provider === 'openrouter' || provider === 'std') ? provider : 'gemini';
         if (prov !== 'gemini') {
             const ctl = new AbortController();
             const onAbort = () => ctl.abort('user');
@@ -509,7 +499,7 @@ const AIService = (() => {
             let json;
             try {
                 if (st.mode === 'direct') {
-                    const url = prov === 'openrouter' ? OPENROUTER_MODELS : (prov === 'groq' ? GROQ_MODELS : STD_MODELS);
+                    const url = prov === 'openrouter' ? OPENROUTER_MODELS : STD_MODELS;
                     const res = await deps.fetch(url, { method: 'GET', headers: { Authorization: 'Bearer ' + secret }, signal: ctl.signal });
                     let j = null; try { j = await res.json(); } catch (_) {}
                     if (res.status < 200 || res.status >= 300) throw mapHttpError(res.status, j);

@@ -3,10 +3,9 @@ const AIUI = (() => {
     const HIDE_WHEN_OFF = true;
     const MODEL_RE = /^gemini-[a-z0-9][a-z0-9.\-]{0,60}$/;
     const OPENROUTER_RE = /^openrouter\/[a-z0-9][a-z0-9._\-\/:]{1,100}$/i;
-    const GROQ_RE = /^groq\/[a-z0-9][a-z0-9._\-\/]{1,80}$/i;
     const STD_RE = /^st\/[a-z0-9][a-z0-9._\-\/:]{1,100}$/i;
     function isValidModel(m) {
-        return !!m && !m.includes('..') && (MODEL_RE.test(m) || OPENROUTER_RE.test(m) || GROQ_RE.test(m) || STD_RE.test(m));
+        return !!m && !m.includes('..') && (MODEL_RE.test(m) || OPENROUTER_RE.test(m) || STD_RE.test(m));
     }
     const $ = id => document.getElementById(id);
 
@@ -51,8 +50,6 @@ const AIUI = (() => {
         { id: 'openrouter/deepseek/deepseek-r1:free', label: 'OpenRouter: DeepSeek R1 (Gratis)' },
         { id: 'openrouter/meta-llama/llama-3.3-70b-instruct:free', label: 'OpenRouter: Llama 3.3 70B (Gratis)' },
         { id: 'openrouter/qwen/qwen3-235b-a22b:free', label: 'OpenRouter: Qwen 3 235B (Gratis)' },
-        { id: 'groq/llama-3.3-70b-versatile', label: 'Groq: Llama 3.3 70B Versatile (Gratis, Cepat)' },
-        { id: 'groq/llama-3.1-8b-instant', label: 'Groq: Llama 3.1 8B Instant (Gratis, Sangat Cepat)' },
         { id: 'st/deepseek-v4.1-flash-free', label: 'STD.AI: DeepSeek V4.1 Flash Free' },
         { id: 'st/deepseek-v4.1-flash:bansos', label: 'STD.AI: DeepSeek V4.1 Flash Bansos' },
         { id: 'st/subq-savant-1.4-free', label: 'STD.AI: SubQ Savant 1.4 Free' }
@@ -94,7 +91,7 @@ const AIUI = (() => {
         if (!st.configured) { note.innerText = 'Lengkapi dan simpan pengaturan koneksi dulu, baru muat daftar model.'; return; }
         const provEl = $('aiModelProvider');
         const prov = (provEl && provEl.value) || 'gemini';
-        const provLabel = prov === 'openrouter' ? 'OpenRouter' : prov === 'groq' ? 'Groq' : prov === 'std' ? 'STD.AI' : 'Gemini';
+        const provLabel = prov === 'openrouter' ? 'OpenRouter' : prov === 'std' ? 'STD.AI' : 'Gemini';
         loadingModels = true;
         const btn = $('aiLoadModelsBtn'); btn.disabled = true;
         note.innerText = `Memuat daftar model dari ${provLabel}...`;
@@ -195,7 +192,7 @@ const AIUI = (() => {
         const privacy = $('setAiPrivacy').checked;
 
         const errs = [];
-        if (!isValidModel(model)) errs.push('Nama model tidak valid (contoh: gemini-3.6-flash, openrouter/deepseek/deepseek-r1:free, atau groq/llama-3.3-70b-versatile).');
+        if (!isValidModel(model)) errs.push('Nama model tidak valid (contoh: gemini-3.6-flash, openrouter/deepseek/deepseek-r1:free, atau st/deepseek-v4.1-flash-free).');
         if (fallback && !isValidModel(fallback)) errs.push('Nama model cadangan tidak valid (contoh: openrouter/deepseek/deepseek-chat-v3-0324:free).');
         if (!managedNow) {
             if (mode === 'proxy') {
@@ -249,7 +246,7 @@ const AIUI = (() => {
         const btn = $('aiTestBtn'); if (btn) { btn.disabled = true; btn.innerText = 'Menguji...'; }
         let stage = '';
         const prov = AIService.providerOf(st.model);
-        const provName = prov === 'openrouter' ? 'OpenRouter' : prov === 'groq' ? 'Groq' : prov === 'std' ? 'STD.AI' : 'Gemini';
+        const provName = prov === 'openrouter' ? 'OpenRouter' : prov === 'std' ? 'STD.AI' : 'Gemini';
         const stageText = s => s === 'proxy'
             ? (st.mode === 'cloud' ? 'Tahap 1 dari 2: memeriksa sesi login & server sekolah...' : 'Tahap 1 dari 2: menghubungi proxy Apps Script (maks 20 detik)...')
             : `Tahap 2 dari 2: menghubungi ${provName} (maks 60 detik, mohon tunggu)...`;

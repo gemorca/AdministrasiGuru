@@ -1,5 +1,5 @@
 window.APP_CONFIG = window.APP_CONFIG || {
-    sheetsUrl: 'https://script.google.com/macros/s/AKfycby2vqjRd_jY6rJDjgO-xA50hjXrtEmTyUZp9xDk_HWmOJek1rZgrhDP1jBesX9UCv8aYw/exec',
+    sheetsUrl: 'https://script.google.com/macros/s/AKfycbwGT_r7HtsM4L9lD4A-h4ONRco_LZCNzPU8MIHHShz0P-qJdilRhTeWy2kUQu6IxbYDCA/exec',
 
     syncPollMs: 150000,
 
