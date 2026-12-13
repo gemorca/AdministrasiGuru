@@ -59,15 +59,15 @@ const AIService = (() => {
         PRIVACY: 'Anda belum menyetujui pemberitahuan privasi penggunaan AI.',
         OFFLINE: 'Tidak ada koneksi internet. Fitur AI membutuhkan internet; fitur lain tetap berjalan.',
         AUTH: 'API key atau token tidak valid atau tidak punya izin. Periksa di Pengaturan > AI.',
-        QUOTA: 'Batas penggunaan Gemini tercapai (per menit atau per hari). Tunggu sebentar lalu coba lagi.',
-        BILLING: 'Saldo kredit Gemini API habis. Tambahkan kredit di Google AI Studio, lalu coba lagi.',
-        REGION: 'Tier gratis Gemini API tidak tersedia untuk proyek ini. Aktifkan penagihan di Google AI Studio.',
-        SERVER: 'Layanan Gemini sedang bermasalah. Coba lagi beberapa saat lagi.',
+        QUOTA: 'Batas penggunaan layanan AI tercapai (per menit atau per hari). Tunggu sebentar lalu coba lagi.',
+        BILLING: 'Saldo kredit API AI habis. Periksa kuota atau ganti ke model lain.',
+        REGION: 'Tier gratis API tidak tersedia untuk proyek ini.',
+        SERVER: 'Layanan AI sedang bermasalah. Coba lagi beberapa saat lagi.',
         TIMEOUT: 'Permintaan terlalu lama tanpa jawaban. Coba lagi, atau kurangi ukuran dokumen/jumlah soal.',
         ABORTED: 'Permintaan dibatalkan.',
-        BLOCKED: 'Permintaan atau jawaban diblokir oleh filter keamanan Gemini. Ubah redaksi permintaan lalu coba lagi.',
+        BLOCKED: 'Permintaan atau jawaban diblokir oleh filter keamanan layanan AI. Ubah redaksi permintaan lalu coba lagi.',
         TRUNCATED: 'Jawaban terpotong karena terlalu panjang. Kurangi jumlah butir/permintaan lalu coba lagi.',
-        EMPTY: 'Gemini tidak mengembalikan jawaban. Coba lagi.',
+        EMPTY: 'Layanan AI tidak mengembalikan jawaban. Coba lagi.',
         INVALID_JSON: 'Jawaban AI tidak sesuai format yang diminta meskipun sudah diulang. Coba lagi.',
         PII_BLOCKED: 'Permintaan dibatalkan karena masih memuat data siswa atau wali (nama/NIS/telepon). Ini kesalahan program, bukan kesalahan Anda.',
         PROXY_AUTH: 'Token aplikasi ditolak oleh proxy Apps Script. Periksa token di Pengaturan > AI.',
@@ -142,8 +142,8 @@ const AIService = (() => {
                 throw err('BAD_REQUEST', { message: 'Upload PDF hanya didukung oleh model Gemini. Gunakan file DOCX/TXT atau pilih model Gemini.' });
             }
             let sys = o.system || _Prompts.BASE_SYSTEM;
-            if (o.schema && style === 'legacy' && !/json/i.test((o.prompt || '') + sys)) {
-                sys += '\nKembalikan jawaban dalam format JSON yang valid.';
+            if (o.schema && style !== 'format' && !/json/i.test((o.prompt || '') + sys)) {
+                sys += '\nKembalikan jawaban HANYA dalam format JSON yang valid tanpa teks tambahan.';
             }
             const userContent = inline.length
                 ? [{ type: 'text', text: o.prompt }, ...inline.map(f => ({ type: 'image_url', image_url: { url: `data:${f.mimeType};base64,${f.data}` } }))]
@@ -333,24 +333,37 @@ const AIService = (() => {
         if (providerOf(model || DEFAULT_MODEL) !== 'gemini') {
             if (json && json.error) throw err('BAD_REQUEST', { message: json.error.message || 'Gagal memproses respons AI.' });
             const choice = json && json.choices && json.choices[0];
-            if (!choice) throw err('EMPTY');
+            if (!choice) throw err('EMPTY', { message: `Layanan AI (${model}) tidak mengembalikan pilihan jawaban.` });
             const fr = choice.finish_reason;
             if (fr === 'content_filter') throw err('BLOCKED', { detail: fr });
-            const raw = (choice.message && typeof choice.message.content === 'string') ? choice.message.content : '';
-            const text = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+            let raw = '';
+            const msgContent = choice.message && choice.message.content;
+            if (typeof msgContent === 'string') {
+                raw = msgContent;
+            } else if (Array.isArray(msgContent)) {
+                raw = msgContent.map(p => (typeof p === 'string' ? p : (p && p.text) || '')).join('');
+            } else if (typeof choice.text === 'string') {
+                raw = choice.text;
+            }
+            let text = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+            if (!text && choice.message && typeof choice.message.reasoning_content === 'string') {
+                const rc = choice.message.reasoning_content;
+                const jsonMatch = rc.match(/\{[\s\S]*\}/);
+                if (jsonMatch) text = jsonMatch[0].trim();
+            }
             if (fr === 'length') throw err('TRUNCATED', { partial: text });
-            if (!text) throw err('EMPTY');
+            if (!text) throw err('EMPTY', { message: `Model ${model} mengembalikan respons kosong.` });
             return text;
         }
         const pf = json && json.promptFeedback;
         if (pf && pf.blockReason) throw err('BLOCKED', { detail: pf.blockReason });
         const cand = json && json.candidates && json.candidates[0];
-        if (!cand) throw err('EMPTY');
+        if (!cand) throw err('EMPTY', { message: `Model ${model} tidak mengembalikan kandidat jawaban.` });
         const fr = cand.finishReason;
         if (fr === 'SAFETY' || fr === 'BLOCKLIST' || fr === 'PROHIBITED_CONTENT' || fr === 'SPII') throw err('BLOCKED', { detail: fr });
         const text = ((cand.content && cand.content.parts) || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
         if (fr === 'MAX_TOKENS') throw err('TRUNCATED', { partial: text });
-        if (!text.trim()) throw err('EMPTY');
+        if (!text.trim()) throw err('EMPTY', { message: `Model ${model} mengembalikan respons kosong.` });
         return text;
     }
     function parseJson(text) {
@@ -410,6 +423,12 @@ const AIService = (() => {
             try {
                 text = extract(json, curModel);
             } catch (e) {
+                if (e.code === 'EMPTY') {
+                    if (si + 1 < styles.length) { si++; continue; }
+                    if (!usedFallback && cfg.fallbackModel && cfg.fallbackModel !== curModel) {
+                        usedFallback = true; useCfg = { ...cfg, model: cfg.fallbackModel }; si = 0; maxTokenCap = Infinity; tokenAdjusts = 0; continue;
+                    }
+                }
                 if (e.code === 'TRUNCATED' && o.maxTokens && o.maxTokens < Math.min(16384, maxTokenCap) && !expandedTokens) {
                     expandedTokens = true;
                     o = { ...o, maxTokens: Math.min(maxTokenCap, 32768, Math.max(16384, o.maxTokens * 2)) };
