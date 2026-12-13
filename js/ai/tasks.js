@@ -68,7 +68,7 @@ const AITasks = (() => {
                 '7. Setiap kolom satu kalimat, tanpa penomoran dan tanpa baris baru.'
             ].filter(Boolean).join('\n');
             return {
-                prompt, inline: r.inline, schema: cp.schema, temperature: 0.3, maxTokens: 6000,
+                prompt, inline: r.inline, schema: cp.schema, temperature: 0.3, maxTokens: 16000,
                 system: 'Anda ahli perancangan kurikulum Kurikulum Merdeka. Rumuskan TP, ATP, IKTP, dan KKTP yang operasional dan dapat diukur.'
             };
         },
@@ -185,7 +185,7 @@ const AITasks = (() => {
                 rules
             ].filter(Boolean).join('\n');
             return {
-                prompt, inline: r.inline, schema: soal.schema, temperature: 0.5, maxTokens: 8000,
+                prompt, inline: r.inline, schema: soal.schema, temperature: 0.5, maxTokens: 12000,
                 system: 'Anda penulis soal asesmen Kurikulum Merdeka yang teliti. Soal harus akurat secara ilmiah dan kuncinya benar.'
             };
         },
@@ -376,7 +376,7 @@ const AITasks = (() => {
                 '- "produk_akhir" = bentuk karya atau aksi yang dihasilkan. "sub_elemen" = sub-elemen dimensi yang dilatih.',
                 '- Jangan memuat tautan, nama orang, atau nama tempat tertentu. Bahasa Indonesia baku.'
             ].join('\n');
-            return { prompt, schema: p5.schema, temperature: 0.7, maxTokens: 4000, system: 'Anda perancang proyek pembelajaran berbasis proyek untuk SMP di Indonesia.' };
+            return { prompt, schema: p5.schema, temperature: 0.7, maxTokens: 8000, system: 'Anda perancang proyek pembelajaran berbasis proyek untuk SMP di Indonesia.' };
         },
         validate(d) { return /https?:\/\/|www\./i.test(JSON.stringify(d)) ? ['hasil tidak boleh memuat tautan'] : []; }
     };
@@ -444,7 +444,7 @@ const AITasks = (() => {
                 '- "rubrik" 3-5 kriteria; "bobot" bilangan bulat (persen) dan JUMLAH SEMUA BOBOT HARUS TEPAT 100.',
                 '- Tanpa tautan dan nama orang. Bahasa Indonesia baku.'
             ].join('\n');
-            return { prompt, schema: asg.schema, temperature: 0.5, maxTokens: 4000, system: 'Anda perancang tugas dan LKPD yang jelas untuk SMP.', validate: asg.validate };
+            return { prompt, schema: asg.schema, temperature: 0.5, maxTokens: 8000, system: 'Anda perancang tugas dan LKPD yang jelas untuk SMP.', validate: asg.validate };
         },
         validate(d) {
             const p = [];
@@ -487,7 +487,7 @@ const AITasks = (() => {
                 'Tugas: "ringkasan" 2-4 kalimat. "butir" hanya untuk butir yang BERMASALAH (daya pembeda kurang/buruk, terlalu sukar/mudah, pengecoh tak berfungsi): beri dugaan penyebab dan saran revisi. "remedial" dan "pengayaan" = strategi kelas, bukan nama siswa.',
                 'Tidak ada data siswa pada permintaan ini. Jangan menyebut nama. Bahasa Indonesia baku.'
             ].filter(Boolean).join('\n');
-            return { prompt, schema: interp.schema, temperature: 0.3, maxTokens: 4000, system: 'Anda konsultan asesmen pendidikan yang teliti dan praktis.', validate: d => interp.validate(d, stats.items.length) };
+            return { prompt, schema: interp.schema, temperature: 0.3, maxTokens: 8000, system: 'Anda konsultan asesmen pendidikan yang teliti dan praktis.', validate: d => interp.validate(d, stats.items.length) };
         },
         validate(d, k) {
             const p = [];
@@ -521,7 +521,7 @@ const AITasks = (() => {
                 '- Status Tuntas -> jenis "Pengayaan", aktivitas yang memperdalam atau memperluas materi.',
                 '- Tanpa diagnosis psikologis atau medis. Bahasa Indonesia baku.'
             ].join('\n');
-            return { prompt, schema: followup.schema, temperature: 0.4, maxTokens: 5000, system: 'Anda guru pendamping yang memberi saran tindak lanjut yang realistis.', validate: d => followup.validate(d, rows) };
+            return { prompt, schema: followup.schema, temperature: 0.4, maxTokens: 10000, system: 'Anda guru pendamping yang memberi saran tindak lanjut yang realistis.', validate: d => followup.validate(d, rows) };
         },
         validate(d, rows) {
             const p = [];
@@ -587,7 +587,7 @@ const AITasks = (() => {
                 '- Sebut hanya TP, nilai, dan kehadiran yang diberikan. Jangan mengarang kegiatan, sikap, atau data lain.',
                 '- Tanpa diagnosis psikologis atau medis. Bahasa Indonesia baku.'
             ].join('\n');
-            return { prompt, schema: rapor.schema, temperature: 0.5, maxTokens: 6000, system: 'Anda guru yang menulis deskripsi capaian rapor yang jujur sesuai data.', validate: d => rapor.validate(d, rows) };
+            return { prompt, schema: rapor.schema, temperature: 0.5, maxTokens: 12000, system: 'Anda guru yang menulis deskripsi capaian rapor yang jujur sesuai data.', validate: d => rapor.validate(d, rows) };
         },
         validate(d, rows) {
             const p = [];
@@ -638,7 +638,7 @@ const AITasks = (() => {
                 '- Bila belum tuntas atau kehadiran rendah, beri 1-2 saran dukungan konkret di rumah. Bila tuntas, beri apresiasi.',
                 '- Tanpa diagnosis psikologis atau medis, tanpa menyalahkan siswa atau orang tua. Bahasa Indonesia baku.'
             ].join('\n');
-            return { prompt, schema: progress.schema, temperature: 0.5, maxTokens: 3000, system: 'Anda guru yang berkomunikasi dengan orang tua secara empatik dan jujur.', validate: d => progress.validate(d, row) };
+            return { prompt, schema: progress.schema, temperature: 0.5, maxTokens: 6000, system: 'Anda guru yang berkomunikasi dengan orang tua secara empatik dan jujur.', validate: d => progress.validate(d, row) };
         },
         validate(d, row) {
             const p = [];
@@ -676,7 +676,7 @@ const AITasks = (() => {
                 '- JANGAN mengarang tanggal, jam, tempat, atau nama orang. Bila perlu pertemuan, tulis \"pada waktu yang akan kami informasikan kemudian\".',
                 '- Hanya sebut angka dari data pendukung. Nada sopan, tidak menyalahkan, tanpa diagnosis psikologis atau medis. Bahasa Indonesia baku.'
             ].join('\n');
-            return { prompt, schema: surat.schema, temperature: 0.4, maxTokens: 3000, system: 'Anda staf tata usaha sekolah yang menulis surat resmi dengan sopan dan ringkas.', validate: d => surat.validate(d, row) };
+            return { prompt, schema: surat.schema, temperature: 0.4, maxTokens: 6000, system: 'Anda staf tata usaha sekolah yang menulis surat resmi dengan sopan dan ringkas.', validate: d => surat.validate(d, row) };
         },
         validate(d, row) {
             const p = [];

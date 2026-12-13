@@ -393,7 +393,7 @@ const AIService = (() => {
 
         const t0 = deps.now();
         const styles = o.schema ? styleOrder(cfg) : ['none'];
-        let si = 0, repaired = false, extraTurns = [];
+        let si = 0, repaired = false, expandedTokens = false, extraTurns = [];
         let useCfg = cfg, usedFallback = false;
         for (;;) {
             const curModel = useCfg.model || DEFAULT_MODEL;
@@ -412,7 +412,17 @@ const AIService = (() => {
             }
             const tokens = (json.usageMetadata && json.usageMetadata.totalTokenCount) || (json.usage && json.usage.total_tokens) || 0;
             if (tokens) { const u = usageToday(); u.tokens += tokens; u.tokensByTask[o.task || 'lain'] = (u.tokensByTask[o.task || 'lain'] || 0) + tokens; deps.usageSet(u); }
-            const text = extract(json, curModel);
+            let text;
+            try {
+                text = extract(json, curModel);
+            } catch (e) {
+                if (e.code === 'TRUNCATED' && o.maxTokens && o.maxTokens < 16384 && !expandedTokens) {
+                    expandedTokens = true;
+                    o = { ...o, maxTokens: Math.min(32768, Math.max(16384, o.maxTokens * 2)) };
+                    continue;
+                }
+                throw e;
+            }
             const meta = { text, tokens, style, model: curModel, fallback: usedFallback, ms: deps.now() - t0 };
             if (!o.schema) return meta;
 
@@ -640,9 +650,8 @@ const AIService = (() => {
         }
         if (onStage) onStage('gemini');
         const schema = { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'] };
-        const pingMax = providerOf(st.model) === 'gemini' ? 256 : 2048;
         try {
-            const r = await generate({ task: 'ping', prompt: 'Kembalikan JSON {"ok": true}.', schema, temperature: 0, maxTokens: pingMax, signal, timeoutMs: deps.pingMs });
+            const r = await generate({ task: 'ping', prompt: 'Kembalikan JSON {"ok": true}.', schema, temperature: 0, maxTokens: 2048, signal, timeoutMs: deps.pingMs });
             return { ok: r.data.ok === true, model: r.model, fallback: r.fallback, style: r.style, ms: r.ms, tokens: r.tokens, proxyMs };
         } catch (e) {
             if (e.code === 'TIMEOUT') {
